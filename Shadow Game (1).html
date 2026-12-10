@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shadow Game</title>
+<style>
+:root{--bg:#f6f3ff;--card:#fff;--tx:#1e1b3a;--mu:#6b6890;--pr:#6c3ce9;--ok:#1f9d55;--no:#d93636;--gold:#e6a700;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0b1a;--card:#181532;--tx:#f1efff;--mu:#a9a5d6;--pr:#8f6bff;--gold:#ffc83d;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx);max-width:560px;margin:auto;padding:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 2px 8px #0002}
+button,input{font:inherit}
+button{background:var(--pr);color:#fff;border:0;border-radius:12px;padding:10px 14px;cursor:pointer;margin:3px}
+button.alt{background:transparent;color:var(--pr);border:2px solid var(--pr)}
+button:disabled{opacity:.5}
+input{width:100%;padding:11px;margin:6px 0;border-radius:10px;border:2px solid var(--mu);background:var(--bg);color:var(--tx)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.coin{background:var(--card);padding:6px 12px;border-radius:20px;color:var(--gold);font-weight:700}
+.tabs{display:flex;gap:4px}.tabs button{flex:1;padding:9px 4px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.opt{display:block;width:100%;text-align:start;background:var(--bg);color:var(--tx);border:2px solid var(--mu)}
+.opt.ok{border-color:var(--ok);background:#1f9d5533}.opt.no{border-color:var(--no);background:#d9363633}
+.mc{height:64px;font-size:28px;background:var(--pr);border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff}
+.mc.f{background:var(--card);border:2px solid var(--pr)}.mc.d{background:#1f9d5555;border:2px solid var(--ok)}
+.av{font-size:64px;text-align:center}.err{color:var(--no)}.rtl{direction:rtl;text-align:right}.mu{color:var(--mu)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lA,.rA,.lL,.rL,.fl{transform-box:fill-box;transform-origin:50% 0}.fl{transform-origin:50% 100%;animation:fk .3s infinite alternate}
+@keyframes fk{from{transform:scaleY(1)}to{transform:scaleY(1.18)}}
+@keyframes swA{0%,100%{transform:rotate(25deg)}50%{transform:rotate(-25deg)}}@keyframes swB{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(25deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}
+@keyframes wv{0%,100%{transform:rotate(-140deg)}50%{transform:rotate(-95deg)}}@keyframes upR{0%,100%{transform:rotate(-150deg)}50%{transform:rotate(-30deg)}}@keyframes upL{0%,100%{transform:rotate(150deg)}50%{transform:rotate(30deg)}}
+@keyframes dn{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-3px)}}@keyframes spn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}
+.an-idle .bd,.an-wave .bd{animation:bob 2s infinite ease-in-out}
+.an-walk .lA,.an-walk .rL{animation:swA .8s infinite ease-in-out}.an-walk .rA,.an-walk .lL{animation:swB .8s infinite ease-in-out}
+.an-wave .rA{animation:wv .6s infinite ease-in-out}
+.an-dance .bd{transform-box:fill-box;transform-origin:50% 100%;animation:dn .5s infinite ease-in-out}.an-dance .rA{animation:upR .5s infinite}.an-dance .lA{animation:upL .5s infinite}
+.an-jump .bd{animation:hop .7s infinite}.an-spin .bd{transform-box:fill-box;transform-origin:50% 50%;animation:spn 1.2s infinite}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.hd .who{display:flex;align-items:center;gap:8px;font-weight:700}
+.nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:6px 0;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+.ni{flex:0 0 auto;min-width:66px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 8px;border-radius:14px;background:var(--card);color:var(--tx);font-size:11px;margin:0;box-shadow:0 1px 4px #0002}.ni b{font-size:20px;line-height:1}.ni.on{background:var(--pr);color:#fff}
+body{background-image:radial-gradient(circle at 50% -10%,#8f6bff22,transparent 55%);background-attachment:fixed}
+.card{border:1px solid #8f6bff26}
+.hero{text-align:center;padding:22px 8px 8px}.hero h1{margin:6px 0 4px;font-size:36px;letter-spacing:1px;background:linear-gradient(90deg,var(--pr),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+details.card summary{cursor:pointer;font-weight:700}
+#app{position:relative;z-index:1}#ghosts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;display:none}#ghosts span{position:absolute;bottom:-60px;opacity:.2;animation:gup linear infinite}@keyframes gup{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-125vh) rotate(8deg)}}
+</style></head><body>
+<div id="app"></div>
+<script>
+const SUBJ={sci:"🔬 Science",eng:"🔤 English",math:"➗ Math",ar:"📖 Arabic (عربي)",soc:"🌍 Social Studies (دراسات)",life:"🧭 Life Skills",rel:"📿 Religion (الدين)"};
+const SHOP=[
+{id:"t1",t:"tone",n:"Light Skin",e:"\u{1F3FB}",p:50},{id:"t2",t:"tone",n:"Light Wheat",e:"\u{1F3FC}",p:50},{id:"t3",t:"tone",n:"Wheat Skin",e:"\u{1F3FD}",p:50},{id:"t4",t:"tone",n:"Bronze Skin",e:"\u{1F3FE}",p:50},{id:"t5",t:"tone",n:"Dark Skin",e:"\u{1F3FF}",p:50},
+{id:"skin",t:"fx",n:"Zombie Skin",e:"🧟",p:50},{id:"robot",t:"fx",n:"Robot Skin",e:"🤖",p:300},{id:"alien",t:"fx",n:"Alien Skin",e:"👽",p:500},{id:"ghost",t:"fx",n:"Ghost Skin",e:"👻",p:800},
+{id:"leg",t:"fx",n:"Severed Leg",e:"🦵",p:12000},{id:"head",t:"fx",n:"Severed Head",e:"💀",p:17000},
+{id:"h1",t:"hair",n:"Curly Hair",e:"\u{1F9B1}",p:40},{id:"h2",t:"hair",n:"Red Hair",e:"\u{1F9B0}",p:40},{id:"h3",t:"hair",n:"White Hair",e:"\u{1F9B3}",p:60},{id:"h4",t:"hair",n:"Bald",e:"\u{1F9B2}",p:20},{id:"h5",t:"hair",n:"Blond Hair",e:"b",p:40},
+{id:"calc",t:"power",n:"Calculator (100 👻 per answer)",e:"🧮",p:5000},{id:"x4",t:"power",n:"4x Multiplier (rewards ×4)",e:"✖️4",p:10000},{id:"subway",t:"power",n:"Subway Runner game",e:"🚇",p:1000},
+{id:"b1",t:"blk",n:"Blocky Builder",p:100,c:["#f5cd30","#2f7bd8","#4aa84a",""]},
+{id:"b7",t:"blk",n:"Blocky Zombie",p:500,c:["#7bbf6a","#4e6b8a","#3b3b4f","🧠"]},
+{id:"b2",t:"blk",n:"Blocky Ninja",p:300,c:["#e9c39b","#1c1c1c","#1c1c1c","🥷"]},
+{id:"b3",t:"blk",n:"Blocky Pirate",p:400,c:["#e0ac69","#b22222","#3a2a1a","🏴‍☠️"]},
+{id:"b4",t:"blk",n:"Blocky Knight",p:600,c:["#f0d0b0","#9aa5b1","#6c7683","🛡️"]},
+{id:"b6",t:"blk",n:"Blocky Princess",p:600,c:["#f6d3c0","#e75fb0","#f7a8d6","👑"]},
+{id:"b8",t:"blk",n:"Blocky Robot",p:700,c:["#b8c2cc","#5b6b7a","#3c4753","⚙️"]},
+{id:"b5",t:"blk",n:"Blocky Astronaut",p:800,c:["#f2d2b6","#f2f2f2","#c9c9e0","⭐"]},
+{id:"b9",t:"blk",n:"Blocky Gold",p:3000,c:["#ffd24a","#e6a700","#c98f00","✨"]},
+{id:"b10",t:"blk",n:"Blocky Rainbow",p:5000,c:["#f5cd30","url(#rg)","#4a3bd8","🌈"]},
+{id:"bh1",t:"bh",n:"Brown Short Hair",p:100,k:"short",c:"#5a3825"},{id:"bh2",t:"bh",n:"Black Spiky Hair",p:150,k:"spiky",c:"#1a1a1a"},{id:"bh3",t:"bh",n:"Blond Long Hair",p:200,k:"long",c:"#e8c547"},{id:"bh4",t:"bh",n:"Pink Ponytail",p:300,k:"pony",c:"#ff7eb6"},{id:"bh5",t:"bh",n:"Blue Mohawk",p:400,k:"mohawk",c:"#2f7bd8"},{id:"bh6",t:"bh",n:"Red Afro",p:500,k:"afro",c:"#c0392b"},{id:"bh7",t:"bh",n:"Purple Bun",p:600,k:"bun",c:"#8e44ad"},{id:"bh8",t:"bh",n:"Rainbow Spiky Hair",p:5000,k:"spiky",c:"url(#rg)"},{id:"bh9",t:"bh",n:"Golden Long Hair",p:25000,k:"long",c:"#ffd24a"},{id:"bh10",t:"bh",n:"Legendary Flame Hair 🔥",p:500000,k:"flame",c:"#ff6a00"},
+{id:"bs1",t:"bs",n:"Plain Red Tee",p:50,c:["#d93636",""]},{id:"bs2",t:"bs",n:"Smiley Tee",p:100,c:["#2f7bd8","😊"]},{id:"bs3",t:"bs",n:"Heart Tee",p:150,c:["#ff9ec7","❤️"]},{id:"bs4",t:"bs",n:"Star Tee",p:200,c:["#222","⭐"]},{id:"bs5",t:"bs",n:"Lightning Tee",p:300,c:["#f5cd30","⚡"]},{id:"bs6",t:"bs",n:"Skull Tee",p:400,c:["#333","💀"]},{id:"bs7",t:"bs",n:"Soccer Tee",p:500,c:["#fff","⚽"]},{id:"bs8",t:"bs",n:"Rocket Tee",p:800,c:["#1c2a6b","🚀"]},{id:"bs10",t:"bs",n:"Rainbow Tee",p:3000,c:["url(#rg)","🌈"]},{id:"bs9",t:"bs",n:"Royal Tee",p:5000,c:["#6c3ce9","👑"]},
+{id:"bp1",t:"bp",n:"Blue Jeans",p:50,c:"#3b5ba5"},{id:"bp2",t:"bp",n:"Black Pants",p:80,c:"#222"},{id:"bp3",t:"bp",n:"Red Pants",p:100,c:"#c0392b"},{id:"bp4",t:"bp",n:"Khaki Pants",p:120,c:"#c9b37e"},{id:"bp6",t:"bp",n:"Pink Pants",p:150,c:"#f48fb1"},{id:"bp5",t:"bp",n:"Camo Pants",p:200,c:"#4b6b3a"},{id:"bp7",t:"bp",n:"Neon Green Pants",p:300,c:"#39ff14"},{id:"bp8",t:"bp",n:"Rainbow Pants",p:3000,c:"url(#rg)"},{id:"bp9",t:"bp",n:"Gold Pants",p:4000,c:"#e6a700"},
+{id:"an1",t:"an",n:"Walk Animation",p:200,k:"walk"},{id:"an2",t:"an",n:"Wave Animation",p:300,k:"wave"},{id:"an3",t:"an",n:"Jump Animation",p:500,k:"jump"},{id:"an4",t:"an",n:"Spin Animation",p:800,k:"spin"},{id:"an5",t:"an",n:"Dance Animation",p:1000,k:"dance"},
+{id:"bs11",t:"bs",n:"Classic T-Shirt",p:150,c:["#ffffff","CLASSIC"]},{id:"bp10",t:"bp",n:"Classic Pants",p:150,c:"#2b4f9e",l:"CLASSIC"}
+,{id:"b11",t:"blk",n:"Blocky Chef",p:700,c:["#f0d0b0","#ffffff","#333333","🍳"]},{id:"b12",t:"blk",n:"Blocky Doctor",p:900,c:["#f0d0b0","#e8f4ff","#3b7ddd","🩺"]},{id:"b13",t:"blk",n:"Blocky Cowboy",p:1000,c:["#e0ac69","#8b5a2b","#3b5ba5","🤠"]},{id:"b14",t:"blk",n:"Blocky Wizard",p:1200,c:["#f2d2b6","#4b2a8a","#2b1b5a","🔮"]},{id:"b15",t:"blk",n:"Blocky Vampire",p:1500,c:["#e8e0e0","#5a0f1f","#1a1a1a","🦇"]},{id:"b16",t:"blk",n:"Shadow King Skin",p:50000,c:["#2a2438","#111111","#111111","👑"]},
+{id:"bh11",t:"bh",n:"Shadow Long Hair",p:8000,k:"long",c:"#3b1d6e"},
+{id:"bs12",t:"bs",n:"Fire Tee",p:600,c:["#d93636","🔥"]},{id:"bs13",t:"bs",n:"Shadow Tee",p:1000,c:["#111111","🌑"]},{id:"bs14",t:"bs",n:"King Tee",p:6000,c:["#2a2438","👑"]},
+{id:"bp11",t:"bp",n:"Purple Pants",p:400,c:"#6c3ce9"},{id:"bp12",t:"bp",n:"Shadow Pants",p:1200,c:"#15101f"},
+{id:"ac1",t:"ac",n:"Cap",p:150,e:"🧢",pos:"top"},{id:"ac2",t:"ac",n:"Sunglasses",p:200,e:"🕶️",pos:"face"},{id:"ac3",t:"ac",n:"Top Hat",p:300,e:"🎩",pos:"top"},{id:"ac4",t:"ac",n:"Goggles",p:350,e:"🥽",pos:"face"},{id:"ac5",t:"ac",n:"Headphones",p:400,e:"🎧",pos:"top"},{id:"ac6",t:"ac",n:"Graduation Cap",p:500,e:"🎓",pos:"top"},{id:"ac7",t:"ac",n:"Shadow Halo",p:800,e:"🌑",pos:"top"},{id:"ac8",t:"ac",n:"Crown",p:1500,e:"👑",pos:"top"},{id:"ac9",t:"ac",n:"Bat Wings",p:2500,e:"🦇",pos:"back"},{id:"ac10",t:"ac",n:"Trident Crown",p:4000,e:"🔱",pos:"top"},{id:"ac11",t:"ac",n:"Dragon Wings",p:6000,e:"🐉",pos:"back"},{id:"ac12",t:"ac",n:"Shadow Flame Crown",p:80000,e:"🔥",pos:"top"},
+{id:"x2",t:"power",n:"2x ShadowKing (rewards x2)",e:"✖️2",p:3000},{id:"time",t:"power",n:"Time Boost (+10 sec per question)",e:"⏳",p:2000},{id:"shield",t:"power",n:"Shield (no -50 penalty)",e:"🛡️",p:3000},{id:"studio",t:"power",n:"Shadow Studio (create your own games)",e:"🎬",p:800}];
+const HC=[['Black','#1a1a1a'],['Brown','#5a3825'],['Dark Brown','#3b2416'],['Chestnut','#7b4a2d'],['Auburn','#8d3b1e'],['Ginger','#c8561f'],['Blond','#e8c547'],['Platinum','#efe7c8'],['White','#f5f5f5'],['Silver','#b9bcc4'],['Gray','#7a7f8a'],['Red','#c0392b'],['Pink','#ff7eb6'],['Hot Pink','#ff3d9a'],['Purple','#8e44ad'],['Violet','#5b2c8f'],['Blue','#2f7bd8'],['Navy','#1e2f6b'],['Teal','#1aa6a0'],['Green','#2ecc71']];
+const HS=[['short','Short',100],['spiky','Spiky',150],['long','Long',200],['pony','Ponytail',300],['mohawk','Mohawk',400],['afro','Afro',500],['bun','Bun',600],['bob','Bob',250],['twin','Twin Tails',350],['mop','Mop',200]];
+HS.forEach(([k,n,p])=>HC.forEach(([cn,c],i)=>SHOP.push({id:`gh_${k}_${i}`,t:'bh',n:`${cn} ${n} Hair`,p:p+(i>=11?100:0)+i*5,k,c})));
+const SC=[['Red','#d93636'],['Blue','#2f7bd8'],['Green','#1f9d55'],['Yellow','#f5cd30'],['Orange','#f28c28'],['Purple','#8e44ad'],['Pink','#ff9ec7'],['Black','#222222'],['White','#ffffff'],['Gray','#8a8f98'],['Navy','#1c2a6b'],['Teal','#1aa6a0'],['Brown','#7b4a2d'],['Lime','#9acd32'],['Maroon','#7a1f2b'],['Sky','#7ec8ff'],['Gold','#e6a700'],['Mint','#7fe0b5'],['Lavender','#b7a7ff'],['Coral','#ff7f6e']];
+const SG=[['',''],['⭐','Star'],['❤️','Heart'],['⚡','Bolt'],['🔥','Fire'],['💀','Skull'],['⚽','Soccer'],['🚀','Rocket'],['🎮','Gamer'],['🐱','Cat'],['🐶','Dog'],['🌈','Rainbow'],['🎵','Music'],['🌙','Moon'],['💎','Diamond']];
+SG.forEach(([g,gn],j)=>SC.forEach(([cn,c],i)=>SHOP.push({id:`gs_${j}_${i}`,t:'bs',n:`${cn} ${gn?gn+' ':''}Tee`,p:50+j*20+i*2,c:[c,g]})));
+['','SHADOW','KING','COOL'].forEach((l,j)=>SC.forEach(([cn,c],i)=>SHOP.push({id:`gp_${j}_${i}`,t:'bp',n:`${cn} ${l?l[0]+l.slice(1).toLowerCase()+' ':''}Pants`,p:60+j*60+i*3,c,...(l?{l}:{})})));
+[['🪩','Disco Ball'],['🧸','Teddy Hat'],['🎪','Circus Tent'],['🏰','Castle'],['🗻','Mountain'],['🌋','Volcano'],['🛸','UFO'],['🎡','Ferris Wheel'],['🍕','Pizza Hat'],['🍩','Donut'],['🍉','Melon Hat'],['🍦','Ice Cream'],['🧢','Cap'],['🎩','Top Hat'],['👒','Sun Hat'],['🎓','Grad Cap'],['⛑️','Helmet'],['🪖','Army Helmet'],['🎀','Bow'],['🌸','Flower'],['🌻','Sunflower'],['🍀','Clover'],['🎧','Headphones'],['🌟','Star'],['✨','Sparkles'],['☁️','Cloud'],['🌈','Rainbow'],['🌙','Moon'],['☄️','Comet'],['🔔','Bell'],['🎈','Balloon'],['🪄','Magic Wand'],['🧿','Evil Eye'],['🪐','Planet'],['🍄','Mushroom'],['🎃','Pumpkin'],['🎄','Tree'],['❄️','Snowflake'],['💫','Dizzy'],['🔮','Crystal Ball'],['🥇','Gold Medal'],['🏅','Medal']].forEach(([e,n],i)=>SHOP.push({id:`ga_t${i}`,t:'ac',n,e,pos:'top',p:100+i*60}));
+[['🕶️','Sunglasses'],['🥽','Goggles'],['👓','Glasses'],['😷','Mask'],['🤿','Diving Mask'],['🎭','Theater Mask'],['🥸','Disguise'],['👺','Oni Mask'],['🧐','Monocle'],['🤡','Clown Nose'],['🐽','Pig Nose'],['💋','Kiss'],['🏴‍☠️','Pirate Patch'],['⭐','Star Eyes'],['❤️','Heart Eyes'],['🔥','Fire Eyes'],['⚡','Lightning Eyes'],['💎','Gem Eyes']].forEach(([e,n],i)=>SHOP.push({id:`ga_f${i}`,t:'ac',n,e,pos:'face',p:120+i*70}));
+[['🦋','Butterfly Wings'],['🪁','Kite'],['🎒','Backpack'],['🛡️','Back Shield'],['⚔️','Swords'],['🏹','Bow and Arrow'],['🎸','Guitar'],['🦅','Eagle'],['🦜','Parrot'],['🐙','Octopus'],['🌀','Portal'],['☂️','Umbrella'],['🪂','Parachute'],['🚀','Jetpack'],['🔥','Flame Aura'],['⚡','Storm Aura'],['❄️','Frost Aura'],['🌑','Shadow Aura']].forEach(([e,n],i)=>SHOP.push({id:`ga_b${i}`,t:'ac',n,e,pos:'back',p:300+i*150}));
+const TA=['Swift','Brave','Silent','Mighty','Lucky','Cosmic','Golden','Frozen','Wild','Legendary'],TN=['Ninja','Wizard','Knight','Ghost','Dragon','Hunter','Pilot','Scholar','Racer','King'];
+TA.forEach((a,i)=>TN.forEach((n,j)=>SHOP.push({id:`gt_${i}_${j}`,t:'tt',n:`Title: ${a} ${n}`,tt:`${a} ${n}`,p:200+i*80+j*40})));
+[['🐶','Puppy'],['🐱','Kitten'],['🐰','Bunny'],['🦊','Fox'],['🐻','Bear'],['🐼','Panda'],['🐨','Koala'],['🐯','Tiger'],['🦁','Lion'],['🐮','Cow'],['🐷','Piglet'],['🐸','Frog'],['🐵','Monkey'],['🐔','Chick'],['🐧','Penguin'],['🐦','Birdie'],['🦆','Duckling'],['🦉','Owl'],['🦇','Bat'],['🐺','Wolf'],['🐗','Boar'],['🐴','Pony'],['🦄','Unicorn'],['🐝','Bee'],['🦋','Butterfly'],['🐌','Snail'],['🐞','Ladybug'],['🐢','Turtle'],['🐍','Snake'],['🦎','Lizard'],['🐙','Octopus'],['🦑','Squid'],['🦀','Crab'],['🐠','Fish'],['🐬','Dolphin'],['🐳','Whale'],['🦈','Shark'],['🐊','Crocodile'],['🦒','Giraffe'],['🐘','Elephant'],['🦛','Hippo'],['🦏','Rhino'],['🐪','Camel'],['🦘','Kangaroo'],['🦥','Sloth'],['🦦','Otter'],['🦔','Hedgehog'],['🐿️','Squirrel'],['🦚','Peacock'],['🦩','Flamingo'],['🦢','Swan'],['🐲','Dragon'],['🦖','T-Rex'],['👻','Little Ghost'],['👽','Alien Buddy'],['🤖','Robot Buddy'],['🐉','Big Dragon'],['🔥','Fire Spirit'],['🌑','Shadow Orb'],['🦅','Eagle']].forEach(([e,n],i)=>SHOP.push({id:`gq_${i}`,t:'pt',n:`Pet: ${n}`,e,p:250+i*40}));
+const BT=[['Porcelain','#f6dfd0'],['Light','#f0d0b0'],['Fair','#e8c39e'],['Olive','#d5a074'],['Tan','#c68642'],['Bronze','#a8693a'],['Brown','#8d5524'],['Deep','#6f4a2f'],['Alien Green','#7bd88f'],['Sky Blue','#6ec1ff']];
+[['Casual','#2f7bd8','#3b3b4f',''],['Sporty','#d93636','#222222','⚽'],['Student','#ffffff','#2b4f9e','📚'],['Hero','#1f3bd8','#d93636','🦸'],['Ninja','#1c1c1c','#1c1c1c','🥷'],['Royal','#6c3ce9','#2a2438','👑'],['Pirate','#b22222','#3a2a1a','🏴‍☠️'],['Space','#f2f2f2','#c9c9e0','🚀'],['Chef','#ffffff','#333333','🍳'],['Wizard','#4b2a8a','#2b1b5a','🔮']].forEach(([o,s1,p1,a1],j)=>BT.forEach(([tn,tc],i)=>SHOP.push({id:`gb_${j}_${i}`,t:'blk',n:`${tn} ${o} Blocky`,p:400+j*100+i*20,c:[tc,s1,p1,a1]})));
+let spg=0,sq2='';
+const shopList=()=>SHOP.filter(inCat).filter(x=>!sq2||x.n.toLowerCase().includes(sq2.toLowerCase())).sort((a,b)=>a.p-b.p);
+function shopPage(){const L=shopList();spg=Math.min(spg,Math.max(0,Math.ceil(L.length/20)-1));return L.slice(spg*20,spg*20+20)}
+function shopPager(){const n=Math.max(1,Math.ceil(shopList().length/20));return `<div class="row"><button class="alt" ${spg<=0?'disabled':''} onclick="spg--;render()">◀ Prev</button><span class="mu">Page ${spg+1}/${n} · ${shopList().length} items</span><button class="alt" ${spg>=n-1?'disabled':''} onclick="spg++;render()">Next ▶</button></div>`}
+const ttl=()=>{const t=SHOP.find(x=>x.id==U().tt);return t?` <small class="mu">«${t.tt}»</small>`:''};
+const petE=()=>{const p=SHOP.find(x=>x.id==U().pt);return p?`<span style="font-size:.55em;margin-left:4px">${p.e}</span>`:''};
+// [subject, band(0:1-3,1:4-6,2:7-8), question, options, correct]
+const QB=[
+["sci",0,"How many legs does an insect have?",["4","6","8"],1],["sci",0,"Which organ do we smell with?",["Nose","Eye","Ear"],0],
+["sci",1,"Which planet is the Red Planet?",["Venus","Mars","Saturn"],1],["sci",1,"Water boils at...?",["50°C","100°C","200°C"],1],
+["sci",2,"What is the chemical formula of water?",["CO2","H2O","O2"],1],["sci",2,"Which organ pumps blood?",["Liver","Lung","Heart"],2],
+["eng",0,"Apple is a ...?",["fruit","animal","color"],0],["eng",0,"The sun is ...?",["blue","yellow","black"],1],
+["eng",1,"Past of go?",["goed","went","gone"],1],["eng",1,"Opposite of big?",["small","tall","long"],0],
+["eng",2,"She ___ to school every day.",["go","goes","going"],1],["eng",2,"Plural of child?",["childs","childes","children"],2],
+["ar",0,"جمع كلمة كتاب؟",["كتب","كتابات","كاتبون"],0],["ar",0,"عكس كلمة كبير؟",["طويل","صغير","قصير"],1],
+["ar",1,"مفرد كلمة رجال؟",["رجل","رجلان","راجل"],0],["ar",1,"الفعل في: كتب الولد الدرس؟",["الولد","الدرس","كتب"],2],
+["ar",2,"حكم الفاعل في الإعراب؟",["مرفوع","منصوب","مجرور"],0],["ar",2,"حكم المفعول به؟",["مرفوع","منصوب","مجرور"],1],
+["soc",0,"عاصمة مصر؟",["الإسكندرية","القاهرة","أسوان"],1],["soc",0,"أطول نهر في مصر؟",["النيل","الفرات","الأمازون"],0],
+["soc",1,"أكبر قارة في العالم؟",["أفريقيا","أوروبا","آسيا"],2],["soc",1,"من بنى الأهرامات؟",["الرومان","المصريون القدماء","اليونان"],1],
+["soc",2,"كم عدد قارات العالم؟",["5","7","9"],1],["soc",2,"قناة السويس تربط؟",["المتوسط والأحمر","الأطلسي والهادي","الأحمر والهندي"],0],
+["life",0,"When should we wash our hands?",["Before eating","Never","Only after sleeping"],0],["life",0,"Where should we cross the street?",["Anywhere","At the crosswalk","Between cars"],1],
+["life",1,"What is the best way to manage your time?",["A schedule","Forgetting tasks","Staying up late"],0],["life",1,"When angry, it is best to...?",["Shout","Breathe deeply","Hit"],1],
+["life",2,"Saving means...?",["Spending all your money","Keeping part of your money","Borrowing money"],1],["life",2,"What is the ambulance number in Egypt?",["122","123","126"],1],
+["rel",0,"كم عدد الصلوات المفروضة في اليوم؟",["3","5","7"],1],["rel",0,"ماذا نقول قبل الأكل؟",["بسم الله","لا نقول شيئًا","الحمد لله فقط"],0],
+["rel",1,"كم عدد أركان الإسلام؟",["4","5","6"],1],["rel",1,"في أي شهر نصوم؟",["شعبان","رمضان","رجب"],1],
+["rel",2,"ما أطول سورة في القرآن الكريم؟",["البقرة","الكهف","يس"],0],["rel",2,"ما الغزوة التي سُمّيت يوم الفرقان؟",["بدر","أحد","الخندق"],0]];
+const DIFF=[{n:"🟢 Easy",r:3,s:-2},{n:"🟡 Medium",r:5,s:0},{n:"🔴 Hard",r:10,s:2},{n:"💀 Impossible",r:25,s:5}];let users=ld("rc_users",{}),cur=localStorage.getItem?.("rc_cur"),tab="learn",msg="",q=null,sel={g:1,s:"math",d:1},mem=null;
+function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function sv(){try{const L=ld('rc_users',{});for(const k in users){if(JSON.stringify(users[k])!==SN[k])L[k]=(k==cur&&L[k])?{...users[k],banned:L[k].banned,pw:L[k].pw}:users[k]}(window.DEL||[]).forEach(k=>delete L[k]);users=L;SN=snp();localStorage.setItem('rc_users',JSON.stringify(users))}catch(e){}}
+const rt=()=>q&&(["ar","soc","rel"].includes(sel.s))?"rtl":"";const U=()=>users[cur],$=s=>document.querySelector(s),h=s=>$("#app").innerHTML=s;
+const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const enc=s=>btoa(unescape(encodeURIComponent(s)));
+let AM='login',PKN=null;
+function hh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+const nk=t=>String(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f\s_.\-]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/0/g,'o').replace(/[1|!]/g,'l').replace(/5/g,'s').replace(/3/g,'e').replace(/4/g,'a').replace(/7/g,'t');
+const pkh=(n,k)=>hh(nk(n)+'|'+k+'|shadow');
+const nkTaken=n=>Object.keys(users).some(x=>nk(x)==nk(n));
+const setAM=m=>{AM=m;msg='';auth()};
+function auth(){applyBg(bgDev());const B=m=>`<button class="alt" style="padding:6px 10px" onclick="setAM('${m}')">`;
+const hero=`<div class="hero"><div style="font-size:54px">🌑👻</div><h1>Shadow Game</h1><p class="mu">Learn. Play. Rule the shadows. Earn ShadowKing 👻</p></div>`;let c;
+if(PKN)c=`<h3>🔑 Create your passkey</h3><p class="mu">Your passkey is a secret recovery code. You need it to reset a forgotten password. Keep it safe and never share it.</p><input id="k" type="password" placeholder="Passkey (min 6 characters)" autocomplete="off"><div class="err">${msg}</div><button onclick="savePk()">Save passkey</button>`;
+else if(AM=='signup')c=`<h3>Create account</h3><input id="u" placeholder="Username (3-20 characters)" autocomplete="username"><input id="p" type="password" placeholder="Password (min 4 characters)" autocomplete="new-password"><input id="k" type="password" placeholder="Create your passkey (min 6 characters)" autocomplete="off"><p class="mu" style="font-size:12px">🔑 Your passkey is a secret recovery code for your account. Every username can belong to one account only.</p><div class="err">${msg}</div><div class="row"><button onclick="signup()" style="flex:1">Create account</button>${B('login')}Back</button></div>`;
+else if(AM=='forgot')c=`<h3>Reset password</h3><input id="u" placeholder="Username" autocomplete="username"><input id="k" type="password" placeholder="Your passkey" autocomplete="off"><input id="p" type="password" placeholder="New password (min 4 characters)" autocomplete="new-password"><div class="err">${msg}</div><div class="row"><button onclick="forgot()" style="flex:1">Reset password</button>${B('login')}Back</button></div>`;
+else c=`<h3>Welcome</h3><input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="current-password"><div class="err">${msg}</div><div class="row"><button onclick="login()" style="flex:1">Log in</button><button class="alt" onclick="setAM('signup')" style="flex:1">Create account</button></div><p style="margin:8px 0 0">${B('forgot')}Forgot password?</button></p><p class="mu" style="font-size:12px">Accounts are saved on this device.</p>`;
+h(hero+`<div class="card">${c}</div>`+(PKN?'':`<details class="card"><summary>🛡️ Admin</summary><input id="ap" type="password" placeholder="Admin password"><button onclick="adm()">Admin login</button></details>`))}
+function signup(){const n=$('#u').value.trim(),p=$('#p').value,k=$('#k').value;
+if(!/^[\w\u0600-\u06FF .\-]{3,20}$/.test(n)){msg='Username must be 3-20 characters (letters, numbers, space . _ -)';return auth()}
+if(p.length<4){msg='Password must be at least 4 characters';return auth()}
+if(k.length<6){msg='Your passkey must be at least 6 characters';return auth()}
+if(nkTaken(n)||/adm[i1l!|]n/i.test(n)){msg='That username is already used or too similar to another account';return auth()}
+users[n]={pw:enc(p),pk:pkh(n,k),coins:100,owned:['skin0'],eq:'skin0'};sv();AM='login';enter(n)}
+function login(){const n=$('#u').value.trim(),p=$('#p').value;if(!users[n]||users[n].pw!==enc(p)){msg='Wrong username or password';return auth()}if(users[n].banned){msg='🚫 This account is banned';return auth()}if(!users[n].pk){PKN=n;msg='';return auth()}enter(n)}
+function savePk(){const k=$('#k').value;if(!PKN||k.length<6){msg='Your passkey must be at least 6 characters';return auth()}users[PKN].pk=pkh(PKN,k);sv();const n=PKN;PKN=null;enter(n)}
+function forgot(){const n=$('#u').value.trim(),k=$('#k').value,p=$('#p').value;if(!users[n]||users[n].admin||!users[n].pk||users[n].pk!==pkh(n,k)){msg='Username or passkey is wrong';return auth()}if(p.length<4){msg='New password must be at least 4 characters';return auth()}users[n].pw=enc(p);sv();AM='login';msg='✅ Password updated. Log in with your new password.';auth()}
+function enter(n){EX=null;cur=n;msg="";try{localStorage.setItem("rc_cur",n)}catch(e){}tab="learn";q=null;render()}
+function adm(){const A="👑 Admin",o=users[A]||{};if($("#ap").value!=="AwAder78"){msg="Wrong admin password";return auth()}users[A]={pw:"-",admin:1,coins:0,owned:SHOP.map(x=>x.id),eq:o.eq||"skin0",hair:o.hair||""};sv();enter(A)}
+function out(){EX=null;cur=null;try{localStorage.removeItem("rc_cur")}catch(e){}auth()}
+function add(n){if(U().admin)return;const L=ld('rc_users',{}),b=L[cur]&&typeof L[cur].coins=='number'?L[cur].coins:U().coins;U().coins=Math.max(0,b+n);sv()}
+const GHB='linear-gradient(160deg,#0b0b14,#1b1a2e 55%,#2a2745)';
+const BGS=[['Shadow (default)','',0],['Pure Black','#000000',100],['Slate','#2b2f3a',100],['Midnight','linear-gradient(160deg,#0f2027,#203a43,#2c5364)',200],['Purple Haze','linear-gradient(160deg,#41295a,#2f0743)',200],['Royal Blue','linear-gradient(160deg,#141e30,#243b55)',250],['Sunset','linear-gradient(160deg,#ff512f,#dd2476)',300],['Ocean','linear-gradient(160deg,#2193b0,#6dd5ed)',300],['Forest','linear-gradient(160deg,#134e5e,#71b280)',300],['Candy','linear-gradient(160deg,#ff9a9e,#fad0c4)',300],['Mint','linear-gradient(160deg,#11998e,#38ef7d)',300],['Rose','linear-gradient(160deg,#ee9ca7,#ffdde1)',300],['Lava','linear-gradient(160deg,#cb2d3e,#ef473a)',400],['Aurora','linear-gradient(160deg,#00c6ff,#0072ff)',400],['Gold','linear-gradient(160deg,#f7971e,#ffd200)',500],['Neon','linear-gradient(160deg,#fc00ff,#00dbde)',800],['Ghost 👻 (animated)','ghost',5000]];
+function applyBg(v){try{const bs=document.body.style;let g=document.getElementById('ghosts');if(v=='ghost'){bs.background=GHB;bs.backgroundAttachment='fixed';if(!g){g=document.createElement('div');g.id='ghosts';g.innerHTML=Array.from({length:14},(_,i)=>`<span style='left:${(i*7+3)%96}%;animation-delay:-${i*1.7}s;animation-duration:${9+i%5*3}s;font-size:${22+i%4*10}px'>👻</span>`).join('');document.body.appendChild(g)}g.style.display='block'}else{if(g)g.style.display='none';bs.background=v||'';if(v)bs.backgroundAttachment='fixed'}}catch(e){}}
+function bgDev(){try{return localStorage.getItem('rc_bg')||''}catch(e){return''}}
+function bgSave(v){U().bg=v;sv();try{localStorage.setItem('rc_bg',v)}catch(e){}}
+function setBg(i){const b=BGS[i],u=U(),id='bg'+i;msg='';if(b[2]&&!own(id)){if(u.coins<b[2]){msg='Not enough ShadowKing 👻 for this background';return render()}u.coins-=b[2];u.owned.push(id)}bgSave(b[1]);render()}
+function unlockC(){const u=U();msg='';if(!own('bgc')){if(u.coins<500){msg='Not enough ShadowKing 👻 (500 needed)';return render()}u.coins-=500;u.owned.push('bgc')}sv();render()}
+function setBgC(v){if(own('bgc')){bgSave(v);applyBg(v)}}
+function bgUI(){const u=U(),c0=u.bg||'';return `<div class="card"><h3>🎨 Backgrounds</h3><p class="mu">Buy a background with ShadowKing 👻 and pick the one you like. It is saved on your account.</p><p style="color:var(--no)">${msg}</p><div class="grid" style="grid-template-columns:repeat(3,1fr);margin:10px 0">${BGS.map((b,i)=>{const has=!b[2]||own('bg'+i),cs=b[1]=='ghost'?GHB:(b[1]||'var(--bg)');return `<div class="mc f" style="height:84px;flex-direction:column;font-size:12px;text-align:center;color:#fff;text-shadow:0 1px 3px #000;background:${cs};border:3px solid ${c0==b[1]?'var(--gold)':'transparent'}" onclick="setBg(${i})"><span>${b[0]}</span><b>${c0==b[1]?'✔ Active':has?(b[2]?'Owned':'Free'):'👻 '+b[2]}</b></div>`}).join('')}</div><h4>🎨 Your own color</h4>${own('bgc')?`<input type="color" value="${/^#/.test(c0)?c0:'#2a1f5e'}" oninput="setBgC(this.value)" style="height:48px;padding:2px">`:`<p class="mu">Unlock the color picker once and choose any color you want.</p><button onclick="unlockC()">Unlock for 500 👻</button>`}</div>`}
+const NAV=[['learn','📚','Learn'],['mem','🎮','Games'],['edu','🎓','Edu'],['shop','🛒','Shop'],['bg','🎨','Style'],['studio','🎬','Studio'],['chat','💬','Chat'],['calc','🧮','Calculator'],['adm','🛡️','Admin']];
+function head(){const u=U();return `${annB()}<div class="hd"><div class="who"><span style="font-size:28px">${av()}${petE()}</span><span>${esc(cur)}${ttl()}</span></div><div style="display:flex;gap:6px;align-items:center"><span class="coin">👻 ${u.admin?"∞":u.coins}</span><button class="alt" style="padding:6px 10px" onclick="out()">Log out</button></div></div><nav class="nav">${NAV.filter(n=>n[0]=="calc"?own("calc"):n[0]=="adm"?u.admin:1).map(n=>`<button class="ni ${tab==n[0]?"on":""}" onclick="go('${n[0]}')"><b>${n[1]}</b>${n[2]}</button>`).join("")}</nav>`}
+const av=()=>{const u=U(),s=SHOP.find(x=>x.id==u.eq);if(s&&s.t=="fx")return s.e;if(s&&s.t=="blk")return blk(s);if(u.bh||u.bs||u.bp||u.an||u.ac)return bAv(s&&s.t=="tone"?[TONEC[s.id],DEF[1],DEF[2],""]:DEF,u);const tn=s&&s.t=="tone"?s.e:"",hr=SHOP.find(x=>x.id==u.hair);let b="🧑",hs="";if(hr){if(hr.e=="b")b="👱";else hs="\u200D"+hr.e}return b+tn+hs};
+const prev=s=>s.t=="tt"?"🏷️":s.t=="pt"?s.e:["bh","bs","bp","an","ac","tt","pt"].includes(s.t)?pv(s):s.t=="blk"?bAv(s.c,{}):s.t=="fx"||s.t=="power"?s.e:s.t=="tone"?"🧑"+s.e:s.e=="b"?"👱":"🧑\u200D"+s.e;
+const on=s=>["bh","bs","bp","an","ac","tt","pt"].includes(s.t)?U()[s.t]==s.id:s.t=="power"?U().owned.includes(s.id):s.t=="hair"?U().hair==s.id:U().eq==s.id;
+let cv="";
+const rw=()=>{const o=U().owned;return(o.includes("calc")?100:DIFF[sel.d].r)*(o.includes("x4")?4:o.includes("x2")?2:1)};
+function pen(){if(!own("shield"))add(-50)}
+function calcUI(){return `<div class="card"><div class="coin" style="text-align:end;min-height:40px;font-size:22px">${cv||"0"}</div><div class="grid" style="margin:8px 0">${"7 8 9 ÷ 4 5 6 × 1 2 3 − 0 . = +".split(" ").map(k=>`<button onclick="ck('${k}')">${k}</button>`).join("")}</div><button class="alt" onclick="cv='';render()">C</button></div>`}
+function ck(k){cv=k=="="?cal(cv):cv+k;render()}
+function cal(s){const t=s.replace(/−/g,"-").replace(/×/g,"*").replace(/÷/g,"/").match(/\d*\.?\d+|[-+*/]/g);if(!t||t.length%2==0)return"Error";const n=[+t[0]],o=[];for(let i=1;i<t.length;i+=2){const p=t[i],x=+t[i+1];if(p=="*")n[n.length-1]*=x;else if(p=="/")n[n.length-1]/=x;else{o.push(p);n.push(x)}}let r=n[0];o.forEach((p,i)=>r+=p=="+"?n[i+1]:-n[i+1]);return isFinite(r)?String(+r.toFixed(8)):"Error"}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function admUI(){const ns=Object.keys(users).filter(n=>!users[n].admin);return `<div class="card"><h3>🛡️ Admin panel</h3><div id="lb">${lbHTML()}</div>${ns.length?`<select id="gu" style="width:100%;padding:11px;margin:6px 0;border-radius:10px;background:var(--bg);color:var(--tx)"><option value="*">All players</option>${ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select><input id="ga" type="number" min="1" placeholder="ShadowKing amount"><button onclick="giveC()">Give ShadowKing 👻</button>`:`<p class="mu">No player accounts on this device yet.</p>`}<p>${msg}</p>${admTools()}<h4>🚫 Ban account</h4><input id="bn" placeholder="Account name to ban"><button onclick="ban()">Ban</button><h4>🔑 Reset password</h4><input id="rn" placeholder="Account name"><input id="rp" placeholder="New password (min 4 characters)"><button onclick="resetPw()">Reset password</button><h4>Players</h4>${ns.map(n=>`<div class="row"><span>${esc(n)}${users[n].banned?" 🚫":""}</span><span><span class="coin">👻 ${users[n].coins}</span>${users[n].banned?`<button data-n="${esc(n)}" onclick="unban(this.dataset.n)">Unban</button>`:""}</span></div>`).join("")}</div>`}
+function giveC(){const n=$("#gu").value,a=Math.floor(+$("#ga").value),ns=Object.keys(users).filter(x=>!users[x].admin);if(!(a>0)){msg="Enter a valid amount";return render()}(n=="*"?ns:[n]).forEach(x=>{if(users[x])users[x].coins+=a});sv();msg=`✅ Gave ${a} 👻 to ${n=="*"?"all players":esc(n)}`;render()}
+let SN={};function snp(){return Object.fromEntries(Object.keys(users).map(k=>[k,JSON.stringify(users[k])]))}SN=snp();
+let LB0=null,LBD={};
+function lbHTML(){const ns=Object.keys(users).filter(n=>!users[n].admin).sort((a,b)=>users[b].coins-users[a].coins),M=['🥇','🥈','🥉'];if(LB0)ns.forEach(n=>{if(LB0[n]!=null&&users[n].coins!=LB0[n])LBD[n]=users[n].coins-LB0[n]});LB0=Object.fromEntries(ns.map(n=>[n,users[n].coins]));return `<h4>🏆 Leaderboard</h4><p class='mu'>${ns.length} players · ${ns.reduce((s,n)=>s+users[n].coins,0)} 👻 total</p>${ns.map((n,i)=>{const d=LBD[n];return `<div class='row'><span>${M[i]||(i+1)+'.'} ${esc(n)}${users[n].banned?' 🚫':''}</span><span><span class='coin'>👻 ${users[n].coins}</span>${d?` <b style='color:${d>0?'var(--ok)':'var(--no)'}'>${d>0?'▲ +'+d:'▼ '+d}</b>`:''}</span></div>`}).join('')||`<p class='mu'>No players yet</p>`}`}
+function lbRef(){const L=ld('rc_users',null);if(L){users=L;SN=snp()}const e=document.getElementById('lb');if(e)e.innerHTML=lbHTML()}
+setInterval(()=>{if(cur&&tab=='adm'&&users[cur]&&users[cur].admin)lbRef()},2000);
+addEventListener('storage',e=>{if(e.key=='rc_users'&&cur&&tab=='adm'&&users[cur]&&users[cur].admin)lbRef()});
+function ban(){const t=$("#bn").value.trim().toLowerCase(),n=Object.keys(users).find(k=>k.toLowerCase()==t);if(!n||users[n].admin){msg="Account not found";return render()}users[n].banned=1;sv();msg=`🚫 ${esc(n)} is banned`;render()}
+function resetPw(){const t=$("#rn").value.trim().toLowerCase(),p=$("#rp").value,n=Object.keys(users).find(k=>k.toLowerCase()==t);if(!n||users[n].admin){msg="Account not found";return render()}if(p.length<4){msg="Password must be at least 4 characters";return render()}users[n].pw=enc(p);sv();msg=`✅ Password for ${esc(n)} was reset. Tell them the new one.`;render()}
+function unban(n){if(users[n]){delete users[n].banned;sv();msg=`✅ ${esc(n)} is unbanned`}render()}
+let gm=null,G={};
+const LN=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],GL=[["ttt","⭕ Tic-Tac-Toe"],["guess","🔢 Guess the Number"],["rps","✊ Rock Paper Scissors"],["tap","🎯 Tap Frenzy"],["dice","🎲 Dice Duel"],["run","🚇 Subway Runner"],["mem","🧠 Memory"]];
+function pick(g){if(g=="run"&&!own("subway")){tab="shop";gm=null;msg="🔒 Subway Runner costs 1000 👻 — buy it here!";return render()}gm=g;G={};mem=null;clearInterval(window.gt);window.gs=Date.now();clearInterval(window.gc);window.gc=setInterval(()=>{const e=document.getElementById("gclk");if(!gm||!cur||(tab!="mem"&&tab!="edu")){clearInterval(window.gc);return}if(e)e.textContent="⏱️ "+fm(Date.now()-window.gs)},1000);render()}
+const GCAT=[['⚔️ Classic',['ttt','rps','dice','guess','run']],['⚡ Speed and Reflex',['tap','whack','balloons','react','clicker','order','spot']],['🧠 Memory',['mem','simon','nmem']],['🧩 Puzzles and Words',['hang','typing','pairs','lights']],['🎲 Luck',['treasure','flip','slots','hilo']],['📝 Quick Quizzes',['mathrush','capitals','animals','flags','sounds','shapes','mix','fruitveg','days','tf','opp','spell','unscr','evenodd','cmp','seq','count','stroop','trivia']]];
+function gMenu(){const N=Object.fromEntries(GL);return `<div class="card"><h3>🎮 Games</h3><p class="mu">Play and win ShadowKing 👻 · ${GL.length} games</p></div>`+GCAT.map(c=>`<div class="card"><h4 style="margin:0 0 8px">${c[0]}</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${c[1].filter(id=>N[id]).map(id=>`<button class="opt" onclick="pick('${id}')">${N[id]}${id=="run"&&!own("subway")?" 🔒 1000 👻":""}</button>`).join("")}</div></div>`).join("")+cgMenu()}
+function games(){if(!gm)return gMenu();const f={ttt:tttUI,guess:guessUI,rps:rpsUI,tap:tapUI,dice:diceUI,mem:memory,run:runUI}[gm]||nG;return `<div class="row"><button class="alt" onclick="pick(null)">← All games</button><span class="coin" id="gclk">⏱️ ${fm(Date.now()-(window.gs||Date.now()))}</span></div>`+f()}
+const wn=b=>{for(const l of LN)if(b[l[0]]&&b[l[0]]==b[l[1]]&&b[l[0]]==b[l[2]])return b[l[0]];return""};
+function tttUI(){G.b=G.b||Array(9).fill("");return `<div class="card"><b>⭕ Tic-Tac-Toe</b> <span class="mu">You are ❌ · win +15 👻</span><div class="grid" style="grid-template-columns:repeat(3,1fr);margin:10px 0">${G.b.map((c,i)=>`<div class="mc ${c?"f":""}" onclick="tt(${i})">${c=="X"?"❌":c=="O"?"⭕":""}</div>`).join("")}</div><p>${G.r||""}</p><button class="alt" onclick="G={};render()">New game</button></div>`}
+function tt(i){if(G.o||G.b[i])return;G.b[i]="X";let w=wn(G.b);if(!w&&G.b.includes("")){cpu();w=wn(G.b)}if(w=="X"){G.o=1;G.r="🎉 You win! +15 👻";add(15)}else if(w=="O"){G.o=1;G.r="💻 Computer wins"}else if(!G.b.includes("")){G.o=1;G.r="🤝 Draw"}render()}
+function cpu(){const b=G.b;for(const p of["O","X"])for(const l of LN){const v=l.map(i=>b[i]);if(v.filter(x=>x==p).length==2&&v.includes("")){b[l[v.indexOf("")]]="O";return}}const e=b.map((x,i)=>x?-1:i).filter(i=>i>=0);b[e.includes(4)?4:sh(e)[0]]="O"}
+function guessUI(){if(!G.n){G.n=1+~~(Math.random()*100);G.t=0}return `<div class="card"><b>🔢 Guess the Number (1–100)</b><p class="mu">Fewer tries = more 👻 (up to 40)</p>${G.w?`<p>🎉 Correct in ${G.t} tries! +${G.rw} 👻</p><button onclick="G={};render()">Play again</button>`:`<input id="gv" type="number" min="1" max="100" placeholder="Your guess"><button onclick="gg()">Guess</button><p>${G.h||""} · Tries: ${G.t}</p>`}</div>`}
+function gg(){const v=+$("#gv").value;if(!v)return;G.t++;if(v==G.n){G.w=1;G.rw=Math.max(5,40-G.t*4);add(G.rw)}else G.h=v<G.n?"⬆️ Higher":"⬇️ Lower";render()}
+function rpsUI(){return `<div class="card"><b>✊ Rock Paper Scissors</b><p class="mu">Win +5 👻 · Score ${G.s||0} - ${G.k||0}</p><div>${["✊","✋","✌️"].map((e,i)=>`<button style="font-size:30px" onclick="rp(${i})">${e}</button>`).join("")}</div>${G.r?`<p style="font-size:20px">${G.m} vs ${G.e} — ${G.r}</p>`:""}</div>`}
+function rp(i){const E=["✊","✋","✌️"],c=~~(Math.random()*3);G.m=E[i];G.e=E[c];if(i==c)G.r="🤝 Tie";else if((i-c+3)%3==1){G.r="🎉 You win! +5 👻";G.s=(G.s||0)+1;add(5)}else{G.r="💻 Computer wins";G.k=(G.k||0)+1}render()}
+function diceUI(){return `<div class="card"><b>🎲 Dice Duel</b><p class="mu">Roll two dice. Higher total wins +10 👻</p>${G.y?`<p style="font-size:20px">You: ${G.y[0]}+${G.y[1]}=${G.y[0]+G.y[1]}<br>Computer: ${G.c[0]}+${G.c[1]}=${G.c[0]+G.c[1]}</p><p>${G.r}</p>`:""}<button onclick="roll()">Roll 🎲</button></div>`}
+function roll(){const d=()=>1+~~(Math.random()*6);G.y=[d(),d()];G.c=[d(),d()];const a=G.y[0]+G.y[1],b=G.c[0]+G.c[1];if(a>b){G.r="🎉 You win! +10 👻";add(10)}else G.r=a<b?"💻 Computer wins":"🤝 Tie";render()}
+function tapUI(){return `<div class="card"><b>🎯 Tap Frenzy</b><p class="mu">Tap the target as many times as you can in 15 seconds. 2 👻 per tap!</p><div class="row"><span>Score: ${G.s||0}</span><span>⏱️ ${G.on?G.t:G.s!=null?0:15}</span></div><div style="position:relative;height:240px;background:var(--bg);border-radius:12px;margin:10px 0;overflow:hidden">${G.on?`<div class="mc" style="position:absolute;width:56px;height:56px;left:${G.x}%;top:${G.y}%" onclick="hit()">🎯</div>`:""}</div>${G.on?"":`<button onclick="tapGo()">${G.s!=null?`Done! +${G.s*2} 👻 — Play again`:"Start"}</button>`}</div>`}
+function tapGo(){G={on:1,s:0,t:15,x:40,y:40};clearInterval(window.gt);window.gt=setInterval(()=>{if(!cur||gm!="tap"){clearInterval(window.gt);return}G.t--;if(G.t<=0){clearInterval(window.gt);G.on=0;add(G.s*2)}render()},1000);render()}
+function hit(){G.s++;G.x=~~(Math.random()*80);G.y=~~(Math.random()*70);render()}
+function blk(s){const[k,t,p,a]=s.c;return `<svg viewBox="0 0 40 56" style="width:1em;height:1.4em;vertical-align:middle" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#e33"/><stop offset=".5" stop-color="#3c3"/><stop offset="1" stop-color="#33e"/></linearGradient></defs><rect x="2" y="18" width="8" height="18" fill="${k}"/><rect x="30" y="18" width="8" height="18" fill="${k}"/><rect x="10" y="18" width="20" height="18" fill="${t}"/><rect x="10" y="36" width="9" height="18" fill="${p}"/><rect x="21" y="36" width="9" height="18" fill="${p}"/><rect x="12" y="3" width="16" height="15" rx="2" fill="${k}"/><circle cx="17" cy="9" r="1.5" fill="#222"/><circle cx="23" cy="9" r="1.5" fill="#222"/><path d="M16 13q4 3 8 0" stroke="#222" fill="none" stroke-width="1.4"/><text x="20" y="5" font-size="11" text-anchor="middle">${a}</text></svg>`}
+const DEF=["#f5cd30","#2f7bd8","#4aa84a",""],TONEC={t1:"#f7d7c4",t2:"#ebc29d",t3:"#d5a078",t4:"#b07a52",t5:"#6f4a2f"};
+let sc="skin";
+const CATS=[["skin","🎨 Skins"],["blk","🧱 Blocky"],["hair","💇 Hair"],["bh","🧱 Blocky Hair"],["bs","👕 T-shirts"],["bp","👖 Pants"],["ac","🎩 Accessories"],["an","🕺 Animations"],["tt","🏷️ Titles"],["pt","🐾 Pets"],["power","⚡ Power-ups"]];
+const inCat=s=>sc=="skin"?s.t=="tone"||s.t=="fx":s.t==sc;
+function pv(s){return bAv(DEF,s.t=="an"?{}:{[s.t]:s.id},s.t=="an"?s.id:"")}
+function blk(s){return bAv(s.c,U())}
+function hairB(h){const f=`fill="${h.c}"`;return({bob:`<rect x="10" y="3" width="20" height="14" ${f}/>`,twin:`<circle cx="9" cy="13" r="4" ${f}/><circle cx="31" cy="13" r="4" ${f}/>`,long:`<rect x="10" y="3" width="20" height="26" ${f}/>`,pony:`<rect x="27" y="6" width="6" height="18" rx="3" ${f}/>`,afro:`<circle cx="20" cy="8" r="13" ${f}/>`,bun:`<circle cx="20" cy="-1" r="5" ${f}/>`,flame:`<polygon class="fl" points="9,12 7,-3 14,4 16,-7 20,2 24,-7 26,4 33,-3 31,12" fill="url(#fg)"/>`})[h.k]||""}
+function hairF(h){const f=`fill="${h.c}"`,S=`<rect x="11" y="1" width="18" height="7" ${f}/><rect x="11" y="1" width="3" height="13" ${f}/><rect x="26" y="1" width="3" height="13" ${f}/>`;return({short:S,pony:S,bun:S,bob:S,twin:S,mop:`<rect x="10" y="0" width="20" height="8" ${f}/><rect x="10" y="0" width="3" height="14" ${f}/><rect x="27" y="0" width="3" height="14" ${f}/>`,spiky:`<polygon points="11,9 11,-1 15,5 18,-3 21,5 25,-3 29,5 29,9" ${f}/>`,long:`<rect x="11" y="1" width="18" height="6" ${f}/>`,mohawk:`<rect x="17" y="-4" width="6" height="12" ${f}/>`,afro:`<rect x="12" y="2" width="16" height="4" ${f}/>`,flame:`<rect x="11" y="1" width="18" height="5" fill="#ff6a00"/>`})[h.k]||""}
+function bAv(c,u,an){const[k,t0,p0,a0]=c,F=id=>SHOP.find(x=>x.id==id),sh=F(u.bs),pa=F(u.bp),hr=F(u.bh),ac=F(u.ac),t=sh?sh.c[0]:t0,p=pa?pa.c:p0,g=sh?sh.c[1]:"",ak=(F(an||u.an)||{k:"idle"}).k;
+return `<svg class="an-${ak}" viewBox="0 -8 40 64" style="width:1em;height:1.6em;vertical-align:middle;overflow:visible" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#e33"/><stop offset=".5" stop-color="#3c3"/><stop offset="1" stop-color="#33e"/></linearGradient><linearGradient id="fg" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#ff2d00"/><stop offset="1" stop-color="#ffd400"/></linearGradient></defs><g class="bd">${ac&&ac.pos=="back"?`<text x="20" y="38" font-size="40" text-anchor="middle">${ac.e}</text>`:""}${hr?hairB(hr):""}<g class="lA"><rect x="2" y="18" width="8" height="18" fill="${k}"/></g><g class="rA"><rect x="30" y="18" width="8" height="18" fill="${k}"/></g><g class="lL"><rect x="10" y="36" width="9" height="18" fill="${p}"/>${pa&&pa.l?`<text transform="translate(12.5 38) rotate(90)" font-size="3.6" fill="#fff" font-weight="700">${pa.l}</text>`:""}</g><g class="rL"><rect x="21" y="36" width="9" height="18" fill="${p}"/>${pa&&pa.l?`<text transform="translate(23.5 38) rotate(90)" font-size="3.6" fill="#fff" font-weight="700">${pa.l}</text>`:""}</g><rect x="10" y="18" width="20" height="18" fill="${t}"/>${g?`<text x="20" y="31" font-size="${g.length>2?4:11}" text-anchor="middle">${g}</text>`:""}<rect x="12" y="3" width="16" height="15" rx="2" fill="${k}"/>${hr?hairF(hr):""}<circle cx="17" cy="10" r="1.5" fill="#222"/><circle cx="23" cy="10" r="1.5" fill="#222"/><path d="M16 14q4 3 8 0" stroke="#222" fill="none" stroke-width="1.4"/>${ac&&ac.pos!="back"?`<text x="20" y="${ac.pos=="face"?15:5}" font-size="${ac.pos=="face"?13:12}" text-anchor="middle">${ac.e}</text>`:""}<text x="20" y="-1" font-size="9" text-anchor="middle">${a0||""}</text></g></svg>`}
+const RN=n=>~~(Math.random()*n),PK=a=>a[RN(a.length)];
+const NUM=(q,c)=>{const o=new Set([String(c)]);while(o.size<4)o.add(String(Math.max(0,c+RN(11)-5)));return{q,o:[...o],a:String(c)}};
+const LQ=(L,f)=>()=>{const x=PK(L),o=new Set([x[1]]);while(o.size<4)o.add(PK(L)[1]);return{q:f(x[0]),o:[...o],a:x[1]}};
+const BIG=e=>`<span style='font-size:42px'>${e}</span>`;
+const AN=[['🐶','Dog'],['🐱','Cat'],['🦁','Lion'],['🐘','Elephant'],['🐒','Monkey'],['🐢','Turtle'],['🦒','Giraffe'],['🐧','Penguin'],['🦊','Fox'],['🐼','Panda'],['🐸','Frog'],['🐙','Octopus']];
+const FLG=[['🇪🇬','Egypt'],['🇫🇷','France'],['🇯🇵','Japan'],['🇧🇷','Brazil'],['🇮🇹','Italy'],['🇨🇦','Canada'],['🇸🇦','Saudi Arabia'],['🇩🇪','Germany'],['🇬🇧','UK'],['🇪🇸','Spain']];
+const SND=[['🐄','Moo'],['🐱','Meow'],['🐶','Woof'],['🐑','Baa'],['🐷','Oink'],['🦆','Quack'],['🐴','Neigh'],['🐔','Cluck']];
+const CAP=[['Egypt','Cairo'],['France','Paris'],['Japan','Tokyo'],['Italy','Rome'],['Spain','Madrid'],['Germany','Berlin'],['UK','London'],['Saudi Arabia','Riyadh'],['Turkey','Ankara'],['Canada','Ottawa'],['India','New Delhi'],['Morocco','Rabat'],['USA','Washington D.C.']];
+const SHP=[['Triangle','3'],['Square','4'],['Pentagon','5'],['Hexagon','6'],['Octagon','8'],['Circle','0']];
+const MIX=[['🔴 + 🔵','Purple'],['🔵 + 🟡','Green'],['🔴 + 🟡','Orange'],['⚪ + ⚫','Gray'],['🔴 + ⚪','Pink']];
+const FV=[['🍎','Fruit'],['🥕','Vegetable'],['🍌','Fruit'],['🥦','Vegetable'],['🍇','Fruit'],['🌽','Vegetable'],['🍓','Fruit'],['🥔','Vegetable']];
+const TFS=[['The sun is a star',1],['Fish can fly like birds',0],['2 + 2 = 4',1],['Cairo is in Egypt',1],['The moon is bigger than Earth',0],['Water freezes at 0°C',1],['Spiders have 6 legs',0],['A week has 7 days',1],['Sharks are mammals',0],['The Nile is a river',1]];
+const OPP=[['Hot','Cold'],['Big','Small'],['Fast','Slow'],['Up','Down'],['Happy','Sad'],['Day','Night'],['Open','Close'],['Old','New'],['Full','Empty'],['Hard','Soft']];
+const SPL2=[['Because','Becuase','Becouse','Beacuse'],['Friend','Freind','Frend','Friand'],['Beautiful','Beutiful','Beautifull','Beatiful'],['Tomorrow','Tommorow','Tomorow','Tomarrow'],['Library','Libary','Liberry','Librery'],['Necessary','Neccessary','Necesary','Neccesary']];
+const WRD=['APPLE','HOUSE','WATER','SCHOOL','FRIEND','PLANET','ORANGE','BANANA','GARDEN','MARKET'];
+const TRV=[['Which planet is the largest?','Jupiter'],['How many days in a leap year?','366'],['Which gas do we breathe?','Oxygen'],['Fastest land animal?','Cheetah'],['How many continents are there?','7'],['Largest ocean?','Pacific'],['What do bees make?','Honey'],['Hardest natural material?','Diamond'],['Who is king of the jungle?','Lion'],['Which planet do we live on?','Earth']];
+const DY=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const STC=[['Red','#d93636'],['Blue','#2f7bd8'],['Green','#1f9d55'],['Yellow','#e6a700'],['Purple','#8e44ad']];
+const NG={
+mathrush:{n:'🧮 Math Rush',q:()=>{const a=RN(12)+2,b=RN(12)+2,t=RN(3);return t==0?NUM(`${a} + ${b} = ?`,a+b):t==1?NUM(`${a+b} − ${b} = ?`,a):NUM(`${a} × ${b} = ?`,a*b)}},
+capitals:{n:'🏛️ Capitals Quiz',q:LQ(CAP,c=>`Capital of <b>${c}</b>?`)},
+animals:{n:'🐾 Guess the Animal',q:LQ(AN,e=>`${BIG(e)}<br>What animal is this?`)},
+flags:{n:'🚩 Flag Quiz',q:LQ(FLG,e=>`${BIG(e)}<br>Which country?`)},
+sounds:{n:'🔊 Animal Sounds',q:LQ(SND,e=>`${BIG(e)}<br>What sound does it make?`)},
+shapes:{n:'🔷 Shape Sides',q:LQ(SHP,s=>`How many sides does a ${s} have?`)},
+mix:{n:'🎨 Color Mix',q:LQ(MIX,s=>`${s} = ?`)},
+fruitveg:{n:'🍎 Fruit or Veg?',q:()=>{const x=PK(FV);return{q:`${BIG(x[0])}<br>Fruit or vegetable?`,o:['Fruit','Vegetable'],a:x[1]}}},
+days:{n:'📅 Next Day',q:()=>{const i=RN(7),a=DY[(i+1)%7],o=new Set([a]);while(o.size<4)o.add(PK(DY));return{q:`What day comes after <b>${DY[i]}</b>?`,o:[...o],a}}},
+tf:{n:'✅ True or False',q:()=>{const x=PK(TFS);return{q:x[0],o:['True','False'],a:x[1]?'True':'False'}}},
+opp:{n:'↔️ Opposites',q:LQ(OPP,w=>`Opposite of <b>${w}</b>?`)},
+spell:{n:'✏️ Spelling Bee',q:()=>{const x=PK(SPL2);return{q:'Which spelling is correct?',o:x,a:x[0]}}},
+unscr:{n:'🔤 Unscramble',q:()=>{const w=PK(WRD);let s;do s=sh(w.split('')).join('');while(s==w);const o=new Set([w]);while(o.size<4)o.add(PK(WRD));return{q:`Unscramble: ${BIG(s)}`,o:[...o],a:w}}},
+evenodd:{n:'🔢 Even or Odd',q:()=>{const n=RN(99)+1;return{q:`Is <b>${n}</b> even or odd?`,o:['Even','Odd'],a:n%2?'Odd':'Even'}}},
+cmp:{n:'⚖️ Bigger Number',q:()=>{const a=RN(999)+1;let b;do b=RN(999)+1;while(b==a);return{q:'Which number is bigger?',o:[String(a),String(b)],a:String(Math.max(a,b))}}},
+seq:{n:'🧩 Missing Number',q:()=>{const s=RN(20)+1,d=RN(8)+2,p=RN(5),a=[0,1,2,3,4].map(i=>s+i*d),c=a[p];a[p]='?';return NUM(a.join(', '),c)}},
+count:{n:'👀 Count Them',q:()=>{const n=RN(9)+2,e=PK(['🍎','⭐','🐟','🎈','🚗']);return NUM(`How many?<br><span style='font-size:26px'>${e.repeat(n)}</span>`,n)}},
+stroop:{n:'🌈 Ink Color',q:()=>{const w=PK(STC);let i;do i=PK(STC);while(i==w);const o=new Set([i[0]]);while(o.size<4)o.add(PK(STC)[0]);return{q:`Tap the <b>ink color</b>:<br><b style='font-size:30px;color:${i[1]}'>${w[0]}</b>`,o:[...o],a:i[0]}}},
+trivia:{n:'🧠 Trivia',q:LQ(TRV,x=>x)}};
+function fm(ms){return ~~(ms/60000)+':'+String(~~(ms/1000)%60).padStart(2,'0')}
+function nq(d){const x=NG[d].q();x.o=sh(x.o);G.cur=x;G.f='';G.tl=15+(own('time')?10:0);clearInterval(window.gt);const g0=G;window.gt=setInterval(()=>{if(G!==g0||G.cur!==x||G.f||!NG[gm]){clearInterval(window.gt);return}G.tl--;if(G.tl<=0)qa(-1);else render()},1000)}
+function qUI(d){if(G.i==null){G.i=0;G.s=0;nq(d)}if(G.i>=rn(d))return `<div class='card'><b>${NG[d].n}</b><h3>Score ${G.s}/${rn(d)} — +${G.rw} 👻</h3><button onclick='G={};render()'>Play again</button></div>`;const c=G.cur,R=NG[d].rtl?` dir='rtl'`:'';return `<div class='card'><b>${NG[d].n}</b> <span class='mu'>${G.i+1}/${rn(d)} · ✅ ${G.s} · ${NG[d].rw||3} 👻 each · ⏱️ ${G.tl}s</span><h3${R} style='font-size:20px;text-align:center'>${c.q}</h3>${c.o.map((o,i)=>`<button class='opt'${R} ${G.f?'disabled':''} onclick='qa(${i})'>${o}</button>`).join('')}<p>${G.f}</p></div>`}
+function qa(i){const g0=G;if(G.f)return;const ok=G.cur.o[i]==G.cur.a;G.f=ok?'✅ Correct!':(i<0?'⏰ Time up! ':'❌ ')+G.cur.a;if(ok)G.s++;render();setTimeout(()=>{if(G!==g0||!NG[gm])return;G.i++;if(G.i>=rn(gm)){const k=NG[gm].rw;G.rw=G.s*(k||3)+(!k&&G.s==rn(gm)?10:0);add(G.rw)}else nq(gm);render()},800)}
+function whUI(){return `<div class='card'><b>🔨 Whack-a-Mole</b><p class='mu'>Hit the mole 🐹 — 2 👻 each</p><div class='row'><span>Score ${G.s||0}</span><span>⏱️ ${G.on?G.t:0}</span></div><div class='grid' style='grid-template-columns:repeat(3,1fr);margin:10px 0'>${[0,1,2,3,4,5,6,7,8].map(i=>`<div class='mc ${G.on&&G.m==i?'':'f'}' onclick='wh(${i})'>${G.on&&G.m==i?'🐹':''}</div>`).join('')}</div>${G.on?'':`<button onclick='whGo()'>${G.s!=null?'Done! +'+G.s*2+' 👻 — play again':'Start'}</button>`}</div>`}
+function whGo(){G={on:1,s:0,t:20,m:RN(9)};clearInterval(window.gt);window.gt=setInterval(()=>{if(!cur||gm!='whack'){clearInterval(window.gt);return}G.t--;G.m=RN(9);if(G.t<=0){clearInterval(window.gt);G.on=0;add(G.s*2)}render()},700);render()}
+function wh(i){if(G.on&&G.m==i){G.s++;G.m=-1;render()}}
+const SPL=[['🐶','🐕'],['😀','😃'],['🍎','🍏'],['⭐','🌟'],['🔵','🟦'],['🌕','🌝']];
+function spNew(){const p=PK(SPL),o=RN(16);G.o=o;G.g=Array.from({length:16},(_,i)=>i==o?p[1]:p[0])}
+function spUI(){if(G.i==null){G.i=0;G.s=0;spNew()}if(G.i>=8)return `<div class='card'><b>🔍 Odd One Out</b><p>Found ${G.s}/8 — +${G.s*4} 👻</p><button onclick='G={};render()'>Again</button></div>`;return `<div class='card'><b>🔍 Odd One Out</b> <span class='mu'>${G.i+1}/8 · ${G.s} found · 4 👻 each</span><div class='grid' style='grid-template-columns:repeat(4,1fr);margin:10px 0'>${G.g.map((e,i)=>`<div class='mc f' onclick='spk(${i})'>${e}</div>`).join('')}</div></div>`}
+function spk(i){if(i==G.o){G.s++;add(4)}G.i++;spNew();render()}
+function orUI(){if(!G.g){G.g=sh([1,2,3,4,5,6,7,8,9]);G.n=1}if(G.done)return `<div class='card'><b>🔢 Tap in Order</b><p>⏱️ ${G.sec.toFixed(1)}s — +${G.rw} 👻</p><button onclick='G={};render()'>Again</button></div>`;return `<div class='card'><b>🔢 Tap in Order</b><p class='mu'>Tap 1 → 9 as fast as you can</p><div class='grid' style='grid-template-columns:repeat(3,1fr)'>${G.g.map(n=>`<div class='mc ${n<G.n?'d':'f'}' onclick='ord(${n})'>${n<G.n?'✔':n}</div>`).join('')}</div></div>`}
+function ord(n){if(!G.t0)G.t0=Date.now();if(n==G.n){G.n++;if(G.n>9){G.sec=(Date.now()-G.t0)/1000;G.rw=Math.max(5,40-~~(G.sec*2));add(G.rw);G.done=1}render()}}
+function trUI(){if(!G.b){G.b=sh(['💰','💰','💰','💰','💣','💣','💣','⬜','⬜']);G.o=[];G.s=0}return `<div class='card'><b>📦 Treasure Boxes</b><p class='mu'>💰 +5 each · 💣 loses everything · Pot ${G.s}</p><div class='grid' style='grid-template-columns:repeat(3,1fr);margin:10px 0'>${G.b.map((x,i)=>`<div class='mc ${G.o[i]?'f':''}' onclick='tb(${i})'>${G.o[i]?x:'📦'}</div>`).join('')}</div>${G.end?`<p>${G.end}</p><button onclick='G={};render()'>Again</button>`:`<button class='alt' onclick='tc()'>Cash out</button>`}</div>`}
+function tb(i){if(G.end||G.o[i])return;G.o[i]=1;const x=G.b[i];if(x=='💰'){G.s+=5;if(G.b.every((y,j)=>y!='💰'||G.o[j])){add(G.s);G.end=`🎉 All treasure found! +${G.s} 👻`}}else if(x=='💣'){G.s=0;G.end='💥 Boom! You lost the pot'}render()}
+function tc(){add(G.s);G.end=`Cashed out +${G.s} 👻`;render()}
+function siUI(){const C=['#d93636','#1f9d55','#2f7bd8','#e6a700'];return `<div class='card'><b>🔴 Simon Says</b><p class='mu'>Watch, then repeat. 3 👻 per level. ${G.seq?'Level '+G.seq.length:''}</p><div class='grid' style='grid-template-columns:1fr 1fr;margin:10px 0'>${C.map((c,i)=>`<div class='mc' style='height:80px;background:${c};opacity:${G.hl==i?1:.45}' onclick='sy(${i})'></div>`).join('')}</div>${G.ph=='over'?`<p>Game over — +${(G.seq.length-1)*3} 👻</p>`:''}${!G.seq||G.ph=='over'?`<button onclick='syGo()'>${G.seq?'Play again':'Start'}</button>`:`<p class='mu'>${G.ph=='in'?'Your turn':'Watch...'}</p>`}</div>`}
+function syGo(){G={seq:[],hl:-1};siNext()}
+function siNext(){G.seq.push(RN(4));G.ph='show';G.pos=0;const g0=G;let i=0;const st=()=>{if(G!==g0||gm!='simon')return;if(i>=g0.seq.length){G.hl=-1;G.ph='in';render();return}G.hl=g0.seq[i++];render();setTimeout(()=>{if(G!==g0)return;G.hl=-1;render();setTimeout(st,250)},500)};setTimeout(st,600);render()}
+function sy(i){if(G.ph!='in')return;if(i==G.seq[G.pos]){G.pos++;if(G.pos==G.seq.length){G.ph='w';render();const g0=G;setTimeout(()=>{if(G===g0&&gm=='simon')siNext()},700)}else render()}else{G.ph='over';add((G.seq.length-1)*3);render()}}
+function reUI(){const s=G.st||'idle';return `<div class='card'><b>⚡ Reaction Time</b><p class='mu'>Tap when it turns green! Faster = more 👻 (up to 20)</p><div class='mc' style='height:140px;background:${s=='go'?'#1f9d55':s=='wait'?'#d93636':'var(--pr)'}' onclick='rx()'>${s=='go'?'TAP NOW!':s=='wait'?'Wait...':'Tap to start'}</div><p>${G.m||''}</p></div>`}
+function rx(){if(!G.st||G.st=='idle'||G.st=='done'){G.st='wait';G.m='';const g0=G;setTimeout(()=>{if(G===g0&&G.st=='wait'){G.st='go';G.t0=Date.now();render()}},1000+RN(3000));render()}else if(G.st=='wait'){G.st='idle';G.m='Too early! 😅';render()}else{const ms=Date.now()-G.t0,w=ms<300?20:ms<500?10:5;add(w);G.st='done';G.m=`${ms} ms — +${w} 👻 (tap to retry)`;render()}}
+function clUI(){return `<div class='card'><b>👆 Click Speed</b><p class='mu'>Click as fast as you can for 5 seconds. 1 👻 per 3 clicks.</p><div class='mc' style='height:120px;font-size:24px' onclick='cl()'>${G.on?G.s+' ✋':'Tap to start'}</div><p>${G.on?'⏱️ '+G.t:G.m||''}</p></div>`}
+function cl(){if(!G.on){G={on:1,s:1,t:5};clearInterval(window.gt);window.gt=setInterval(()=>{if(!cur||gm!='clicker'){clearInterval(window.gt);return}G.t--;if(G.t<=0){clearInterval(window.gt);const w=~~(G.s/3);add(w);G.on=0;G.m=`${G.s} clicks — +${w} 👻 (tap to retry)`}render()},1000);render()}else{G.s++;render()}}
+function nmNew(){G.n=String(RN(9)+1)+Array.from({length:G.L-1},()=>RN(10)).join('');G.ph='show';const g0=G;setTimeout(()=>{if(G===g0&&gm=='nmem'){G.ph='in';render()}},1500+G.L*400)}
+function nmUI(){if(!G.n){G.L=3;nmNew()}return `<div class='card'><b>🔢 Number Memory</b> <span class='mu'>Level ${G.L-2}</span>${G.ph=='show'?`<h2 style='text-align:center;letter-spacing:6px'>${G.n}</h2><p class='mu'>Memorize...</p>`:G.ph=='in'?`<input id='nv' inputmode='numeric' placeholder='Type the number'><button onclick='nmCk()'>Check</button>`:`<p>${G.m}</p><button onclick='G={};render()'>Play again</button>`}</div>`}
+function nmCk(){const v=$('#nv').value.trim();if(v==G.n){G.L++;nmNew();render()}else{const w=(G.L-3)*3;add(w);G.ph='over';G.m=`❌ It was ${G.n} — +${w} 👻`;render()}}
+function flUI(){G.st=G.st||0;return `<div class='card'><b>🪙 Coin Flip</b><p class='mu'>Guess right to build a streak (3 👻 per step when you cash out). A wrong guess loses it!</p><p style='font-size:36px;text-align:center'>${G.c||'🪙'}</p><p>Streak: ${G.st}</p><button onclick='fp(0)'>Heads</button><button onclick='fp(1)'>Tails</button>${G.st?`<button class='alt' onclick='fo()'>Cash out +${G.st*3}</button>`:''}<p>${G.m||''}</p></div>`}
+function fp(g){const c=RN(2);G.c=c?'⚪ Tails':'🟡 Heads';if(c==g){G.st++;G.m='✅ Correct!'}else{G.st=0;G.m='❌ Wrong — streak lost'}render()}
+function fo(){add(G.st*3);G.m=`💰 Cashed +${G.st*3} 👻`;G.st=0;render()}
+function slUI(){return `<div class='card'><b>🎰 Lucky Spin</b><p class='mu'>Free spin! 3 match = +30 👻, 2 match = +5 👻</p><p style='font-size:46px;text-align:center'>${(G.r||['🍒','🍋','🔔']).join(' ')}</p><p>${G.m||''}</p><button onclick='spin3()'>Spin 🎰</button></div>`}
+function spin3(){const E=['🍒','🍋','🔔','⭐','💎','7️⃣'],a=[PK(E),PK(E),PK(E)],u=new Set(a).size,w=u==1?30:u==2?5:0;G.r=a;add(w);G.m=w?`🎉 +${w} 👻`:'No luck, try again!';render()}
+const WL=['PLANET','GARDEN','ROCKET','CASTLE','DRAGON','JUNGLE','PIRATE','ISLAND','MONKEY','BRIDGE'];
+function hgUI(){if(!G.w){G.w=PK(WL);G.g=[];G.l=6}const w=G.w,won=[...w].every(c=>G.g.includes(c)),lost=G.l<=0;return `<div class='card'><b>🔠 Hangman</b><p class='mu'>Win = +15 👻 · Lives ${'❤️'.repeat(Math.max(0,G.l))}</p><h2 style='letter-spacing:6px;text-align:center'>${[...w].map(c=>G.g.includes(c)||lost?c:'_').join(' ')}</h2>${won?'<p>🎉 You win! +15 👻</p>':lost?`<p>💀 The word was ${w}</p>`:''}${won||lost?`<button onclick='G={};render()'>Again</button>`:`<div>${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>`<button style='padding:7px 9px' ${G.g.includes(c)?'disabled':''} onclick="hg('${c}')">${c}</button>`).join('')}</div>`}</div>`}
+function hg(c){G.g.push(c);if(!G.w.includes(c))G.l--;else if([...G.w].every(x=>G.g.includes(x)))add(15);render()}
+const TW=['apple','rocket','jungle','castle','planet','dragon','island','bridge','garden','pirate'];
+function tyUI(){if(G.i==null){G.i=0;G.s=0;G.w=sh(TW).slice(0,5)}if(G.i>=5)return `<div class='card'><b>⌨️ Typing Test</b><p>${G.s}/5 correct — +${G.s*4} 👻</p><button onclick='G={};render()'>Again</button></div>`;return `<div class='card'><b>⌨️ Typing Test</b> <span class='mu'>${G.i+1}/5 · 4 👻 each</span><h2 style='text-align:center'>${G.w[G.i]}</h2><input id='ty' autocomplete='off' placeholder='Type the word' onkeydown="if(event.key=='Enter')tyK()"><button onclick='tyK()'>Next</button></div>`}
+function tyK(){const v=$('#ty').value.trim().toLowerCase();if(v==G.w[G.i]){G.s++;add(4)}G.i++;render()}
+function paNew(){const x=RN(9)+1,y=RN(9)+1;G.t=x+y;G.a=sh([x,y,...Array.from({length:6},()=>RN(9)+1)]);G.p=[];if(G.i==null){G.i=0;G.s=0}}
+function paUI(){if(!G.a)paNew();if(G.i>=5)return `<div class='card'><b>➕ Pair Sum</b><p>${G.s}/5 — +${G.s*4} 👻</p><button onclick='G={};render()'>Again</button></div>`;return `<div class='card'><b>➕ Pair Sum</b> <span class='mu'>${G.i+1}/5 · 4 👻 each</span><p>Pick two numbers that add up to <b style='font-size:26px'>${G.t}</b></p><div class='grid' style='grid-template-columns:repeat(4,1fr)'>${G.a.map((n,i)=>`<div class='mc ${G.p.includes(i)?'d':'f'}' onclick='pa(${i})'>${n}</div>`).join('')}</div></div>`}
+function pa(i){if(G.p.includes(i))return;G.p.push(i);if(G.p.length==2){if(G.a[G.p[0]]+G.a[G.p[1]]==G.t){G.s++;add(4)}G.i++;if(G.i<5)paNew()}render()}
+function hiUI(){if(!G.c){G.c=RN(13)+1;G.st=0}return `<div class='card'><b>🃏 Higher or Lower</b><p class='mu'>Cash out any time: 3 👻 per streak step. Wrong guess loses it!</p><p style='font-size:60px;text-align:center'>${G.c}</p><p>Streak: ${G.st}</p><button onclick='hl(1)'>Higher ⬆️</button><button onclick='hl(0)'>Lower ⬇️</button>${G.st?`<button class='alt' onclick='hc()'>Cash out +${G.st*3}</button>`:''}<p>${G.m||''}</p></div>`}
+function hl(u){const n=RN(13)+1;if(n==G.c){G.m='🤝 Same! Try again'}else if((n>G.c)==!!u){G.st++;G.m='✅ Correct!'}else{G.st=0;G.m='❌ Wrong — streak lost'}G.c=n;render()}
+function hc(){add(G.st*3);G.m=`💰 +${G.st*3} 👻`;G.st=0;render()}
+function lt(i,s){if(!s&&G.b.every(x=>!x))return;[i,i%3?i-1:-1,i%3<2?i+1:-1,i-3,i+3].forEach(j=>{if(j>=0&&j<9)G.b[j]^=1});if(!s){G.m0++;if(G.b.every(x=>!x))add(15);render()}}
+function liUI(){if(!G.b){G.b=Array(9).fill(0);G.m0=0;do{for(let k=0;k<6;k++)lt(RN(9),1)}while(G.b.every(x=>!x))}const win=G.b.every(x=>!x);return `<div class='card'><b>💡 Lights Out</b><p class='mu'>Turn all lights off (tapping toggles neighbors too). Win = +15 👻 · Moves ${G.m0}</p><div class='grid' style='grid-template-columns:repeat(3,1fr);margin:10px 0'>${G.b.map((x,i)=>`<div class='mc' style='background:${x?'#f5cd30':'#333'}' onclick='lt(${i})'></div>`).join('')}</div>${win?`<p>🎉 Solved! +15 👻</p><button onclick='G={};render()'>Again</button>`:''}</div>`}
+function baMk(){G.g=Array.from({length:12},()=>{const x=Math.random();return x<.4?'🎈':x<.5?'💣':''})}
+function baEnd(m){clearInterval(window.gt);G.on=0;const w=G.s*2;add(w);G.m=`${m} +${w} 👻`;render()}
+function baGo(){G={on:1,s:0,t:20};baMk();clearInterval(window.gt);window.gt=setInterval(()=>{if(!cur||gm!='balloons'){clearInterval(window.gt);return}G.t--;if(G.t<=0)return baEnd('⏱️ Time is up!');baMk();render()},900);render()}
+function ba(i){if(!G.on)return;const e=G.g[i];if(e=='🎈'){G.s++;G.g[i]='💥';render()}else if(e=='💣')baEnd('💥 You hit a bomb!')}
+function baUI(){return `<div class='card'><b>🎈 Balloon Pop</b><p class='mu'>Pop 🎈 (+2 👻) — avoid 💣!</p><div class='row'><span>Score ${G.s||0}</span><span>⏱️ ${G.on?G.t:0}</span></div><div class='grid' style='grid-template-columns:repeat(4,1fr);margin:10px 0'>${(G.g||Array(12).fill('')).map((e,i)=>`<div class='mc f' onclick='ba(${i})'>${e}</div>`).join('')}</div>${G.on?'':`<p>${G.m||''}</p><button onclick='baGo()'>${G.s!=null?'Play again':'Start'}</button>`}</div>`}
+function nG(){if(NG[gm])return qUI(gm);const f={whack:whUI,spot:spUI,order:orUI,treasure:trUI,simon:siUI,react:reUI,clicker:clUI,nmem:nmUI,flip:flUI,slots:slUI,hang:hgUI,typing:tyUI,pairs:paUI,hilo:hiUI,lights:liUI,balloons:baUI}[gm];return f?f():''}
+GL.push(['whack','🔨 Whack-a-Mole'],['spot','🔍 Odd One Out'],['order','🔢 Tap in Order'],['treasure','📦 Treasure Boxes'],['simon','🔴 Simon Says'],['react','⚡ Reaction Time'],['clicker','👆 Click Speed'],['nmem','🔢 Number Memory'],['flip','🪙 Coin Flip'],['slots','🎰 Lucky Spin'],['hang','🔠 Hangman'],['typing','⌨️ Typing Test'],['pairs','➕ Pair Sum'],['hilo','🃏 Higher or Lower'],['lights','💡 Lights Out'],['balloons','🎈 Balloon Pop']);
+Object.entries(NG).forEach(([k,v])=>GL.push([k,v.n]));
+const LS=(L,f)=>()=>{const x=PK(L),all=[...new Set(L.map(y=>y[1]))],o=new Set([x[1]]);while(o.size<Math.min(4,all.length))o.add(PK(all));return{q:f(x[0]),o:[...o],a:x[1]}};
+const TB=(L,A,B,f)=>()=>{const x=PK(L);return{q:f(x[0]),o:[A,B],a:x[1]?B:A}};
+const EG={
+addblast:{n:'➕ Addition Blast',q:()=>{const a=RN(20)+5,b=RN(20)+5;return NUM(`${a} + ${b} = ?`,a+b)}},
+subdash:{n:'➖ Subtraction Dash',q:()=>{const a=RN(30)+20,b=RN(20)+1;return NUM(`${a} − ${b} = ?`,a-b)}},
+tables:{n:'✖️ Times Tables',q:()=>{const a=RN(10)+2,b=RN(10)+2;return NUM(`${a} × ${b} = ?`,a*b)}},
+divquest:{n:'➗ Division Quest',q:()=>{const b=RN(9)+2,c=RN(10)+2;return NUM(`${b*c} ÷ ${b} = ?`,c)}},
+halves:{n:'½ Half and Double',q:()=>{const n=(RN(20)+1)*2;return RN(2)?NUM(`Half of ${n} = ?`,n/2):NUM(`Double ${n} = ?`,n*2)}},
+place:{n:'🔟 Place Value',q:()=>{const n=RN(900)+100,p=RN(3);return NUM(`In <b>${n}</b>, the digit in the ${['ones','tens','hundreds'][p]} place is?`,+String(n)[2-p])}},
+round10:{n:'🎯 Rounding',q:()=>{const n=RN(90)+11;return NUM(`Round ${n} to the nearest 10`,Math.round(n/10)*10)}},
+perimeter:{n:'📐 Perimeter',q:()=>{const w=RN(9)+2,h=RN(9)+2;return NUM(`Perimeter of a ${w} × ${h} rectangle?`,2*(w+h))}},
+roman:{n:'🏛️ Roman Numerals',q:LS([['I','1'],['V','5'],['X','10'],['L','50'],['C','100'],['IV','4'],['IX','9'],['XX','20']],r=>`Roman numeral <b>${r}</b> = ?`)},
+percent:{n:'💯 Percentages',q:()=>{const p=PK([10,20,25,50]),n=(RN(5)+1)*20;return NUM(`${p}% of ${n} = ?`,p*n/100)}},
+solar:{n:'🪐 Solar System',q:LS([['1st','Mercury'],['2nd','Venus'],['3rd','Earth'],['4th','Mars'],['5th','Jupiter'],['6th','Saturn'],['7th','Uranus'],['8th','Neptune']],p=>`Which planet is <b>${p}</b> from the Sun?`)},
+organs:{n:'🫀 Body Organs',q:LS([['pumps blood','Heart'],['helps us breathe','Lungs'],['digests food','Stomach'],['thinks and controls the body','Brain'],['filters blood','Kidneys'],['holds the body up','Bones']],d=>`Which part of the body ${d}?`)},
+matter:{n:'🧊 States of Matter',q:LS([['🧊 Ice','Solid'],['💧 Water','Liquid'],['💨 Steam','Gas'],['🪨 Rock','Solid'],['🥛 Milk','Liquid'],['🎈 Helium','Gas']],e=>`${e} is a...`)},
+aclass:{n:'🐾 Animal Groups',q:LS([['🐶 Dog','Mammal'],['🦅 Eagle','Bird'],['🐟 Salmon','Fish'],['🐍 Snake','Reptile'],['🐸 Frog','Amphibian'],['🐋 Whale','Mammal'],['🦎 Lizard','Reptile'],['🦉 Owl','Bird']],e=>`${e} is a...`)},
+habitat:{n:'🏞️ Habitats',q:LS([['🐪 Camel','Desert'],['🐧 Penguin','Polar'],['🐠 Clownfish','Ocean'],['🦁 Lion','Savanna'],['🐒 Monkey','Jungle'],['🐻 Bear','Forest']],e=>`Where does the ${e} live?`)},
+plants:{n:'🌱 Plant Parts',q:LS([['absorbs water','Roots'],['makes food using sunlight','Leaves'],['holds the plant up','Stem'],['makes seeds','Flower']],d=>`Which plant part ${d}?`)},
+elements:{n:'⚗️ Element Symbols',q:LS([['H','Hydrogen'],['O','Oxygen'],['C','Carbon'],['Fe','Iron'],['Na','Sodium'],['Au','Gold'],['He','Helium']],s=>`The symbol <b>${s}</b> stands for?`)},
+senses:{n:'👂 Five Senses',q:LS([['👁️ Eyes','Sight'],['👂 Ears','Hearing'],['👃 Nose','Smell'],['👅 Tongue','Taste'],['✋ Skin','Touch']],e=>`Which sense uses: ${e}?`)},
+plurals:{n:'📚 Plurals',q:LS([['Child','Children'],['Mouse','Mice'],['Foot','Feet'],['Man','Men'],['Tooth','Teeth'],['Bus','Buses'],['Leaf','Leaves'],['Box','Boxes']],w=>`Plural of <b>${w}</b>?`)},
+past:{n:'⏪ Past Tense',q:LS([['go','went'],['eat','ate'],['see','saw'],['run','ran'],['write','wrote'],['buy','bought'],['take','took'],['swim','swam']],w=>`Past tense of <b>${w}</b>?`)},
+synonyms:{n:'🔁 Synonyms',q:LS([['Big','Large'],['Small','Tiny'],['Happy','Glad'],['Fast','Quick'],['Smart','Clever'],['Begin','Start'],['Sad','Unhappy'],['Shut','Close']],w=>`Same meaning as <b>${w}</b>?`)},
+articles:{n:'🅰️ A or An?',q:TB([['apple',1],['book',0],['umbrella',1],['car',0],['egg',1],['dog',0],['orange',1],['table',0]],'a','an',w=>`Choose: <b>___ ${w}</b>`)},
+vocab:{n:'🖼️ Picture Words',q:LS([['🏫','School'],['🚌','Bus'],['📚','Books'],['🍞','Bread'],['🌧️','Rain'],['⚽','Football'],['🏥','Hospital'],['🔑','Key']],e=>`${BIG(e)}<br>Which word?`)},
+preps:{n:'📍 Prepositions',q:LS([['The book is ___ the table.','on'],['She lives ___ Cairo.','in'],['The bird flies ___ the house.','over'],['He hid ___ the bed.','under'],['School starts ___ 8 oclock.','at'],['I walk ___ school.','to']],s=>`<b>${s}</b>`)},
+parts:{n:'🧠 Parts of Speech',q:LS([['Run','Verb'],['Happy','Adjective'],['Table','Noun'],['Quickly','Adverb'],['Jump','Verb'],['Beautiful','Adjective'],['Cairo','Noun'],['Slowly','Adverb']],w=>`<b>${w}</b> is a...`)},
+espell:{n:'✏️ Spell It Right',q:()=>{const x=PK([['Receive','Recieve','Receeve','Receve'],['Separate','Seperate','Seprate','Separete'],['Definitely','Definately','Definitly','Defanitely'],['Government','Goverment','Govermant','Govrnment'],['Restaurant','Restaraunt','Resturant','Restarant'],['Calendar','Calender','Calandar','Calendor']]);return{q:'Which spelling is correct?',o:x,a:x[0]}}},
+arOpp:{n:'↔️ عكس الكلمة',rtl:1,q:LS([['كبير','صغير'],['طويل','قصير'],['حار','بارد'],['سريع','بطيء'],['نهار','ليل'],['فرح','حزن'],['جديد','قديم'],['قريب','بعيد']],w=>`ما عكس كلمة <b>${w}</b>؟`)},
+arPlural:{n:'📝 جمع الكلمة',rtl:1,q:LS([['كتاب','كتب'],['قلم','أقلام'],['بيت','بيوت'],['ولد','أولاد'],['شجرة','أشجار'],['مدرسة','مدارس'],['طالب','طلاب'],['باب','أبواب']],w=>`ما جمع كلمة <b>${w}</b>؟`)},
+arDays:{n:'📅 أيام الأسبوع',rtl:1,q:LS([['السبت','الأحد'],['الأحد','الاثنين'],['الاثنين','الثلاثاء'],['الثلاثاء','الأربعاء'],['الأربعاء','الخميس'],['الخميس','الجمعة'],['الجمعة','السبت']],d=>`ما اليوم الذي بعد يوم <b>${d}</b>؟`)},
+arFruit:{n:'🍎 فواكه بالعربي',rtl:1,q:LS([['🍎','تفاحة'],['🍌','موزة'],['🍇','عنب'],['🍓','فراولة'],['🍊','برتقالة'],['🍉','بطيخ'],['🍐','كمثرى']],e=>`${BIG(e)}<br>ما اسم هذه الفاكهة؟`)},
+continents:{n:'🌍 Continents',q:LS([['Egypt','Africa'],['Brazil','South America'],['Japan','Asia'],['France','Europe'],['Canada','North America'],['Australia','Oceania'],['China','Asia'],['Kenya','Africa']],c=>`<b>${c}</b> is in which continent?`)},
+landmarks:{n:'🗼 Landmarks',q:LS([['The Pyramids','Egypt'],['Eiffel Tower','France'],['Statue of Liberty','USA'],['Big Ben','UK'],['Colosseum','Italy'],['Taj Mahal','India'],['Great Wall','China'],['Christ the Redeemer','Brazil']],l=>`<b>${l}</b> is in...`)},
+geo:{n:'🌊 Geography Facts',q:LS([['Largest ocean','Pacific'],['Longest river in Africa','Nile'],['Largest hot desert','Sahara'],['Highest mountain','Everest'],['Largest continent','Asia'],['Smallest continent','Oceania']],x=>`${x}?`)},
+egypt:{n:'🇪🇬 Egypt Quiz',q:LS([['Capital of Egypt','Cairo'],['Famous river in Egypt','Nile'],['Famous canal in Egypt','Suez'],['City of the Pyramids','Giza'],['Second largest city','Alexandria'],['City near Abu Simbel','Aswan']],x=>`${x}?`)},
+history:{n:'🏺 Ancient History',q:LS([['Who built the Pyramids?','Ancient Egyptians'],['Who was Tutankhamun?','A pharaoh'],['Ancient Egyptian writing?','Hieroglyphs'],['Ancient Egyptian paper?','Papyrus'],['Mummies are...','Preserved bodies']],x=>x)},
+dirs:{n:'🧭 Directions',q:LS([['The sun rises in the','East'],['The sun sets in the','West'],['A compass needle points','North'],['The opposite of North is','South']],x=>`${x}...?`)},
+safety:{n:'🦺 Safe or Unsafe',q:TB([['Wear a seatbelt',0],['Play with matches',1],['Cross at the crosswalk',0],['Talk to strangers online',1],['Wear a helmet when biking',0],['Run into the street',1]],'Safe','Unsafe',s=>`Is it safe? <b>${s}</b>`)},
+food:{n:'🥗 Healthy Food',q:TB([['🥦',0],['🍔',1],['🍎',0],['🍟',1],['🥛',0],['🍬',1],['🥕',0],['🍩',1]],'Healthy','Unhealthy',e=>`${BIG(e)}<br>Healthy or unhealthy?`)},
+manners:{n:'🤝 Good Manners',q:LS([['Someone helps you','Say thank you'],['You bump into someone','Say sorry'],['You want something','Say please'],['You meet your teacher','Say hello']],s=>`${s}. What do you say?`)},
+emerg:{n:'🚨 Emergency Numbers',q:LS([['Ambulance','123'],['Police','122'],['Fire department','180'],['Traffic police','128']],s=>`Egypt emergency number for <b>${s}</b>?`)}};
+Object.assign(NG,EG);
+const EDU=[['📐 Math',['addblast','subdash','tables','divquest','halves','place','round10','perimeter','roman','percent']],['🔬 Science',['solar','organs','matter','aclass','habitat','plants','elements','senses']],['🔤 English',['plurals','past','synonyms','articles','vocab','preps','parts','espell']],['📖 Arabic',['arOpp','arPlural','arDays','arFruit']],['🌍 Social Studies',['continents','landmarks','geo','egypt','history','dirs']],['🧭 Life Skills',['safety','food','manners','emerg']]];
+function eduUI(){if(gm)return games();return `<div class='card'><h3>🎓 Educational Games</h3><p class='mu'>${Object.keys(EG).length} learning games · 10 questions each · 15 sec per question · 3 👻 per correct answer</p>${EDU.map(c=>`<h4>${c[0]}</h4><div style='display:grid;grid-template-columns:1fr 1fr;gap:6px'>${c[1].map(id=>`<button class='opt' onclick="pick('${id}')">${NG[id].n}</button>`).join('')}</div>`).join('')}</div>`}
+function chatMsgs(){try{return JSON.parse(localStorage.getItem('rc_chat'))||[]}catch(e){return[]}}
+function chatSave(m){try{localStorage.setItem('rc_chat',JSON.stringify(m.slice(-200)))}catch(e){}}
+function chatUI(){const m=chatMsgs().slice(-50).reverse();return `<div class='card'><b>💬 Chat</b><p class='mu'>Shared between accounts on this device.</p><input id='cm' maxlength='200' placeholder='Type a message...' value='${esc(window.cd||'')}' oninput='window.cd=this.value' onkeydown="if(event.key=='Enter')csend()"><button onclick='csend()'>Send</button>${U().admin?`<button class='alt' onclick='cclr()'>Clear chat</button>`:''}<div style='display:flex;flex-direction:column;gap:6px;margin-top:10px'>${m.map(x=>`<div style='background:var(--bg);border-radius:10px;padding:6px 10px'><b>${esc(x.u)}</b> <span class='mu' style='font-size:11px'>${new Date(x.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>${U().admin?` <a style='cursor:pointer' onclick='cdel(${x.ts})'>🗑️</a>`:''}<div>${esc(x.t)}</div></div>`).join('')||'<p class="mu">No messages yet. Say hi 👋</p>'}</div></div>`}
+function csend(){const t=($('#cm').value||'').trim();if(!t)return;const m=chatMsgs();m.push({u:cur,t:t.slice(0,200),ts:Date.now()});chatSave(m);window.cd='';render()}
+function cdel(ts){chatSave(chatMsgs().filter(x=>x.ts!=ts));render()}
+function cclr(){chatSave([]);render()}
+addEventListener('storage',e=>{if(e.key=='rc_chat'&&tab=='chat'&&cur)render()});
+const own=id=>U().admin||U().owned.includes(id);
+function runUI(){return `<div class="card"><b>🚇 Subway Runner</b><p class="mu">Dodge the trains 🚆, grab coins 🪙 (2 👻 each + distance bonus). Tap the left/right side, use the arrows or keyboard ◀ ▶</p><canvas id="rc" width="300" height="400" onpointerdown="cp(event)" style="width:100%;max-width:300px;display:block;margin:auto;border-radius:12px;touch-action:none"></canvas><div class="row"><button onclick="mv(-1)">◀</button><button onclick="runGo()">${G.over?"Play again":"Start"}</button><button onclick="mv(1)">▶</button></div><p>${G.msg||""}</p></div>`}
+function mv(d){if(G.r)G.lane=Math.max(0,Math.min(2,G.lane+d))}
+function cp(e){const r=e.target.getBoundingClientRect();mv(e.clientX-r.left<r.width/2?-1:1)}
+document.addEventListener("keydown",e=>{if(gm=="run"&&G.r){if(e.key=="ArrowLeft")mv(-1);if(e.key=="ArrowRight")mv(1)}});
+function runGo(){clearInterval(window.gt);G={r:1,lane:1,o:[],c:[],sc:0,cn:0,sp:3,t:0};window.gt=setInterval(loop,30)}
+function loop(){const c=$("#rc");if(!c||!cur||gm!="run"||!G.r){clearInterval(window.gt);return}const x=c.getContext("2d");G.t++;G.sc+=G.sp/10;if(G.t%30==0)G.sp+=.15;
+if(G.t%Math.max(18,45-~~(G.sp*3))==0)G.o.push({l:~~(Math.random()*3),y:-50});if(G.t%25==0)G.c.push({l:~~(Math.random()*3),y:-20});
+G.o.forEach(o=>o.y+=G.sp*2.2);G.c.forEach(k=>k.y+=G.sp*2.2);
+if(G.o.some(o=>o.l==G.lane&&o.y+40>335&&o.y<375)){clearInterval(window.gt);const w=G.cn*2+~~(G.sc/50);add(w);G.r=0;G.over=1;G.msg=`💥 Crashed! Score ${~~G.sc} · 🪙 ${G.cn} · +${w} 👻`;return render()}
+G.c=G.c.filter(k=>{if(k.l==G.lane&&k.y>325&&k.y<380){G.cn++;return false}return k.y<420});G.o=G.o.filter(o=>o.y<420);
+x.fillStyle="#1e1e2e";x.fillRect(0,0,300,400);x.strokeStyle="#555";[100,200].forEach(a=>{x.beginPath();x.moveTo(a,0);x.lineTo(a,400);x.stroke()});
+x.font="22px sans-serif";G.o.forEach(o=>{x.fillStyle="#d93636";x.fillRect(o.l*100+15,o.y,70,40);x.fillStyle="#fff";x.fillText("🚆",o.l*100+38,o.y+28)});G.c.forEach(k=>x.fillText("🪙",k.l*100+38,k.y+20));
+x.font="36px sans-serif";x.fillText("🏃",G.lane*100+30,372);x.fillStyle="#fff";x.font="14px sans-serif";x.fillText("Score "+~~G.sc+"   🪙 "+G.cn,8,18)}
+let CH=[];
+function calcUI(){return `<div class="card"><div class="mu" style="text-align:end;min-height:18px;font-size:12px">${CH.slice(0,3).join(" · ")}</div><div class="coin" style="text-align:end;min-height:40px;font-size:24px;word-break:break-all">${cv||"0"}</div><div class="grid" style="margin:8px 0">${["C","⌫","(",")","7","8","9","÷","4","5","6","×","1","2","3","−","0",".","%","+","√","^","ANS","="].map(k=>`<button class="${/^[\d.]$/.test(k)?"alt":""}" onclick="ck('${k}')">${k}</button>`).join("")}</div><p class="mu">Supports ( ), %, √, powers (^) and negatives.</p></div>`}
+function ck(k){if(cv=="Error")cv="";if(k=="C")cv="";else if(k=="⌫")cv=cv.slice(0,-1);else if(k=="ANS")cv+=(CH[0]||"").split(" = ")[1]||"";else if(k=="="){const r=cal(cv);if(r!="Error"){CH.unshift(cv+" = "+r);CH=CH.slice(0,5)}cv=r}else cv+=k;render()}
+function cal(s){try{const t=s.replace(/−/g,"-").replace(/×/g,"*").replace(/÷/g,"/").match(/\d*\.?\d+|[-+*/^()%√]/g)||[];let i=0;const pk=()=>t[i],nx=()=>t[i++];
+const ex=()=>{let v=tm();while(pk()=="+"||pk()=="-"){const o=nx(),r=tm();v=o=="+"?v+r:v-r}return v};
+const tm=()=>{let v=pw();while(pk()=="*"||pk()=="/"){const o=nx(),r=pw();v=o=="*"?v*r:v/r}return v};
+const pw=()=>{const b=un();if(pk()=="^"){nx();return Math.pow(b,pw())}return b};
+const un=()=>{if(pk()=="-"){nx();return-un()}if(pk()=="+"){nx();return un()}return pc()};
+const pc=()=>{let v;const k=nx();if(k=="("){v=ex();if(nx()!=")")throw 0}else if(k=="√"){v=Math.sqrt(pc())}else if(k&&/^[\d.]/.test(k))v=+k;else throw 0;while(pk()=="%"){nx();v/=100}return v};
+const r=ex();if(i<t.length||!isFinite(r))throw 0;return String(+r.toFixed(10))}catch(e){return"Error"}}
+let EX=null;
+function exStart(){const g=sel.g,sb=sel.s,seen=new Set(),qs=[];let t=0;while(qs.length<20&&t<500){t++;const x=learnQ(sb,g);if(seen.has(x.q))continue;seen.add(x.q);qs.push({q:x.q,o:x.o,a:x.a,p:-1})}EX={g,s:sb,qs,i:0,t:1200,done:0,cf:0};clearInterval(window.xt);window.xt=setInterval(()=>{if(!EX||EX.done||!cur){clearInterval(window.xt);return}EX.t--;if(EX.t<=0){exFinish();return}const e=document.getElementById('exclk');if(e)e.textContent='⏱️ '+fm(EX.t*1000)},1000);render()}
+function exPick(j){EX.qs[EX.i].p=j;render()}
+function exFinish(){clearInterval(window.xt);const E=EX;if(!E||E.done)return;E.done=1;E.sc=E.qs.filter(x=>x.p>=0&&x.o[x.p]==x.a).length;const u=U(),key=E.s+':'+E.g;u.ex=u.ex||{};const best=u.ex[key]||0;E.rw=0;if(E.sc>best){E.rw=(E.sc-best)*5;u.ex[key]=E.sc}E.best=u.ex[key]||0;sv();if(E.rw)add(E.rw);render()}
+function examUI(){const E=EX,r=['ar','soc','rel'].includes(E.s)?" dir='rtl'":'';
+if(E.done){const p=Math.round(E.sc/E.qs.length*100),gr=p>=90?'A+':p>=80?'A':p>=70?'B':p>=60?'C':p>=50?'D':'F';
+return `<div class='card'><h3>📝 Exam result</h3><div class='mu'>${gl(E.g)} — ${SUBJ[E.s]}</div><p style='font-size:40px;text-align:center;margin:8px 0'>${E.sc}/${E.qs.length} · ${p}%</p><p style='text-align:center'><b style='font-size:28px'>${gr}</b> ${p>=50?'✅ Passed':'❌ Not passed'}</p><p>${E.rw?'🎉 New best! +'+E.rw+' 👻':'Best so far: '+E.best+'/'+E.qs.length+' (beat it to earn 👻)'}</p><button onclick='exStart()'>Retake</button><button class='alt' onclick='EX=null;render()'>Back</button></div><div class='card'><h4>Review</h4>${E.qs.map((x,i)=>{const ok=x.p>=0&&x.o[x.p]==x.a;return `<div${r} style='padding:6px 0;border-bottom:1px solid #8f6bff22'><b>${i+1}.</b> ${x.q}<br>${ok?'✅':'❌'} ${x.p>=0?x.o[x.p]:'(no answer)'}${ok?'':' → <b>'+x.a+'</b>'}</div>`}).join('')}</div>`}
+const x=E.qs[E.i],na=E.qs.filter(y=>y.p<0).length;
+return `<div class='card'><div class='row'><b>📝 Exam · ${gl(E.g)} · ${SUBJ[E.s]}</b><span class='coin' id='exclk'>⏱️ ${fm(E.t*1000)}</span></div><p class='mu'>Question ${E.i+1}/${E.qs.length} · answered ${E.qs.length-na}</p><div class='grid' style='grid-template-columns:repeat(10,1fr);gap:3px;margin:6px 0'>${E.qs.map((y,i)=>`<button style='padding:6px 0;margin:0;font-size:11px;${i==E.i?'outline:2px solid var(--gold);':''}' class='${y.p>=0?'':'alt'}' onclick='EX.i=${i};render()'>${i+1}</button>`).join('')}</div><h3${r} style='font-size:20px;text-align:center'>${x.q}</h3>${x.o.map((o,j)=>`<button class='opt'${r} style='${x.p==j?'border-color:var(--gold);background:#e6a70033':''}' onclick='exPick(${j})'>${o}</button>`).join('')}<div class='row'><button class='alt' ${E.i<=0?'disabled':''} onclick='EX.i--;render()'>◀ Prev</button><button class='alt' ${E.i>=E.qs.length-1?'disabled':''} onclick='EX.i++;render()'>Next ▶</button></div>${E.cf?`<p>Submit now? ${na} unanswered.</p><button onclick='exFinish()'>Yes, submit</button><button class='alt' onclick='EX.cf=0;render()'>Keep going</button>`:`<button onclick='EX.cf=1;render()'>Finish exam</button>`}</div>`}
+let SD={t:'',i:'🎮',qs:[]};
+const cgs=()=>ld('rc_cg',[]);
+const cgSave=a=>{try{localStorage.setItem('rc_cg',JSON.stringify(a.slice(-200)))}catch(e){}};
+const rn=d=>NG[d].rounds||10;
+function regCG(){Object.keys(NG).filter(k=>k.startsWith('cg_')).forEach(k=>delete NG[k]);cgs().forEach(g=>{NG['cg_'+g.id]={n:esc(g.i+' '+g.t),rw:1,rounds:Math.min(10,g.qs.length),q:()=>{if(!G.ord)G.ord=sh(g.qs.map((_,i)=>i));const x=g.qs[G.ord[(G.i||0)%G.ord.length]];return{q:esc(x.q),o:[x.a,...x.w].map(esc),a:esc(x.a)}}}})}
+regCG();
+function stuUI(){if(!own('studio'))return `<div class='card'><h3>🎬 Shadow Studio</h3><p>Create your own quiz games and let other players play them.</p><ul class='mu'><li>Pick a title and an icon for your game</li><li>Write your own questions and answers</li><li>Other players find it in Games → Player Games</li></ul><p class='err'>${msg}</p><button onclick="buy('studio')">Unlock Shadow Studio · 800 👻</button></div>`;
+const mine=cgs().filter(g=>g.u==cur);
+return `<div class='card'><h3>🎬 Shadow Studio</h3><p class='mu'>Build a quiz game (3 to 30 questions). Players earn 1 👻 per correct answer in player games.</p><input placeholder='Game title (max 30)' maxlength='30' value='${esc(SD.t)}' oninput='SD.t=this.value'><input placeholder='Icon (one emoji)' maxlength='4' value='${esc(SD.i)}' oninput='SD.i=this.value'><h4>Add a question (${SD.qs.length}/30)</h4><input id='sq' maxlength='120' placeholder='Question'><input id='sa' maxlength='60' placeholder='Correct answer'><input id='s1' maxlength='60' placeholder='Wrong answer 1'><input id='s2' maxlength='60' placeholder='Wrong answer 2'><input id='s3' maxlength='60' placeholder='Wrong answer 3 (optional)'><button onclick='sAdd()'>+ Add question</button>${SD.qs.map((x,i)=>`<div class='row'><span>${i+1}. ${esc(x.q)} → <b>${esc(x.a)}</b></span><button class='alt' onclick='SD.qs.splice(${i},1);render()'>✕</button></div>`).join('')}<p class='err'>${msg}</p><button onclick='sPub()'>🚀 Publish game</button></div><div class='card'><h4>Your games (${mine.length}/5)</h4>${mine.map(g=>`<div class='row'><span>${esc(g.i)} ${esc(g.t)} · ${g.qs.length} questions</span><button class='alt' onclick="cgDel('${g.id}')">Delete</button></div>`).join('')||`<p class='mu'>Nothing published yet.</p>`}</div>`}
+function sAdd(){const q=$('#sq').value.trim(),a=$('#sa').value.trim(),w=['#s1','#s2','#s3'].map(x=>$(x).value.trim()).filter(Boolean);msg='';if(!q||!a||w.length<2){msg='Write a question, the correct answer and at least 2 wrong answers';return render()}if(new Set([a,...w]).size<w.length+1){msg='All answers must be different';return render()}if(SD.qs.length>=30){msg='Maximum 30 questions';return render()}SD.qs.push({q,a,w});render()}
+function sPub(){const t=SD.t.trim(),ic=(SD.i||'').trim()||'🎮',m=cgs().filter(g=>g.u==cur);msg='';if(t.length<3){msg='Give your game a title (min 3 characters)';return render()}if(SD.qs.length<3){msg='Add at least 3 questions';return render()}if(m.length>=5&&!U().admin){msg='You can publish up to 5 games';return render()}const a=cgs();a.push({id:Date.now().toString(36),u:cur,t:t.slice(0,30),i:ic.slice(0,4),qs:SD.qs.slice()});cgSave(a);SD={t:'',i:'🎮',qs:[]};regCG();msg='✅ Game published! Find it in Games → Player Games';render()}
+function cgDel(id){const a=cgs(),g=a.find(x=>x.id==id);if(!g||(g.u!=cur&&!U().admin))return;cgSave(a.filter(x=>x.id!=id));regCG();render()}
+function cgMenu(){const a=cgs();return `<div class='card'><h4 style='margin:0 0 8px'>🎬 Player Games</h4>${a.length?`<div style='display:grid;gap:6px'>${a.map(g=>`<button class='opt' onclick="pick('cg_${g.id}')">${esc(g.i)} ${esc(g.t)} <small class='mu'>by ${esc(g.u)} · ${g.qs.length} questions</small></button>`).join('')}</div>`:`<p class='mu'>No player games yet. Unlock Shadow Studio (800 👻) in the Studio tab to make the first one!</p>`}</div>`}
+const ann=()=>{try{return localStorage.getItem('rc_ann')||''}catch(e){return''}};
+const annB=()=>ann()?`<div class="card" style="border-color:var(--gold)">📢 ${esc(ann())}</div>`:'';
+const tpl=()=>{const e=$('#tp');return e?e.value:''};
+function admTools(){const ns=Object.keys(users).filter(n=>!users[n].admin);return `<div class='card'><h4>🧰 Admin tools</h4><p class='mu'>Players ${ns.length} · Total 👻 ${ns.reduce((t,n)=>t+users[n].coins,0)} · Banned ${ns.filter(n=>users[n].banned).length} · Without passkey ${ns.filter(n=>!users[n].pk).length} · Player games ${cgs().length}</p>${ns.length?`<select id='tp' style='width:100%;padding:11px;margin:6px 0;border-radius:10px;background:var(--bg);color:var(--tx)'>${ns.map(n=>`<option value='${esc(n)}'>${esc(n)}</option>`).join('')}</select><input id='tn' type='number' placeholder='Amount'><div class='row'><button onclick='tc2(1)'>+ Give</button><button onclick='tc2(-1)'>− Take</button><button onclick='tc2(0)'>= Set</button></div><input id='ti' placeholder='Item name or id (e.g. Dragon Wings, studio)'><div class='row'><button onclick='ti2(1)'>Give item</button><button class='alt' onclick='ti2(0)'>Remove item</button></div><div class='row'><button class='alt' onclick='tr2()'>Reset account</button><button class='alt' onclick='td2()' style='color:var(--no)'>${window.dc?'Tap again to delete':'Delete account'}</button></div>`:`<p class='mu'>No player accounts yet.</p>`}<h4>📢 Announcement</h4><input id='an' maxlength='160' placeholder='Message shown to all players' value='${esc(ann())}'><div class='row'><button onclick='anp()'>Post</button><button class='alt' onclick='anc()'>Clear</button></div><h4>🎬 Player games</h4>${cgs().map(g=>`<div class='row'><span>${esc(g.i)} ${esc(g.t)} <small class='mu'>by ${esc(g.u)}</small></span><button class='alt' onclick="cgDel('${g.id}')">Delete</button></div>`).join('')||`<p class='mu'>None yet</p>`}</div>`}
+function tc2(m){const n=tpl(),a=Math.floor(+$('#tn').value);if(!users[n]||isNaN(a)||a<0){msg='Pick a player and enter an amount';return render()}const u=users[n];u.coins=m==1?u.coins+a:m==-1?Math.max(0,u.coins-a):a;sv();msg=`✅ ${esc(n)} now has ${u.coins} 👻`;render()}
+function ti2(g){const n=tpl(),t=$('#ti').value.trim().toLowerCase(),u=users[n];if(!u||!t){msg='Pick a player and type an item';return render()}const it=SHOP.find(x=>x.id.toLowerCase()==t)||SHOP.find(x=>x.n.toLowerCase()==t)||SHOP.find(x=>x.n.toLowerCase().includes(t));if(!it){msg='Item not found';return render()}u.owned=u.owned||[];if(g){if(!u.owned.includes(it.id))u.owned.push(it.id)}else{u.owned=u.owned.filter(x=>x!=it.id);['eq','hair','bh','bs','bp','an','ac','tt','pt'].forEach(f=>{if(u[f]==it.id)u[f]=f=='eq'?'skin0':''})}sv();msg=`✅ ${g?'Gave':'Removed'} ${esc(it.n)} ${g?'to':'from'} ${esc(n)}`;render()}
+function tr2(){const n=tpl(),u=users[n];if(!u)return;Object.assign(u,{coins:100,owned:['skin0'],eq:'skin0',hair:'',bh:'',bs:'',bp:'',an:'',ac:'',tt:'',pt:'',bg:'',ex:{}});sv();msg=`✅ ${esc(n)} was reset`;render()}
+function td2(){const n=tpl();if(!users[n])return;if(window.dc!==n){window.dc=n;msg='Tap Delete again to confirm deleting '+esc(n);return render()}window.dc=null;window.DEL=(window.DEL||[]).concat(n);delete users[n];sv();msg='🗑️ Account deleted';render()}
+function anp(){try{localStorage.setItem('rc_ann',$('#an').value.trim().slice(0,160))}catch(e){}msg='✅ Announcement posted';render()}
+function anc(){try{localStorage.removeItem('rc_ann')}catch(e){}msg='Announcement cleared';render()}
+function go(t){tab=t;msg="";q=null;mem=null;gm=null;G={};clearInterval(window.gt);render()}
+function render(){{const L=ld('rc_users',null);if(L){users=L;SN=snp()}}applyBg(cur&&users[cur]?users[cur].bg:bgDev());if(!cur||!users[cur])return auth();if(users[cur].banned){cur=null;msg="🚫 This account is banned";try{localStorage.removeItem("rc_cur")}catch(e){}return auth()}h(head()+({learn:learn,mem:games,shop:shop,calc:calcUI,adm:admUI,chat:chatUI,edu:eduUI,bg:bgUI,studio:stuUI}[tab])())}
+function learn(){if(EX)return examUI();if(q)return quiz();
+return `<div class="card"><h3>Choose grade</h3><div class="grid">${[-2,-1,0,1,2,3,4,5,6,7,8].map(g=>`<button class="${sel.g==g?"":"alt"}" onclick="sel.g=${g};render()">${gl(g)}</button>`).join("")}</div>
+<h3>Choose subject</h3>${Object.entries(SUBJ).map(([k,v])=>`<button class="${sel.s==k?"":"alt"}" onclick="sel.s='${k}';render()">${v}</button>`).join("")}
+<h3>Choose difficulty</h3>${DIFF.map((d,i)=>`<button class="${sel.d==i?"":"alt"}" onclick="sel.d=${i};render()">${d.n}</button>`).join("")}<p><button onclick="startQ()">Start questions ▶️</button></p><p><button class="alt" onclick="exStart()">📝 Take an exam (20 questions · 20 min)</button></p>${(U().ex||{})[sel.s+':'+sel.g]!=null?`<p class="mu">Your best exam score here: ${U().ex[sel.s+':'+sel.g]}/20</p>`:''}<p class="mu">Each correct answer = ${rw()} ShadowKing · wrong answer = −50${" · ⏱️ "+[30,20,15,10][sel.d]+" sec per question"}</p></div>`}
+function mathQ(g){const r=n=>1+~~(Math.random()*n);let a,b;
+if(g<=2){a=r(9*g);b=r(9*g);return Math.random()<.5?[`${a} + ${b} = ?`,a+b]:[`${a+b} − ${b} = ?`,a]}
+if(g<=4){a=r(9)+1;b=r(9)+1;return[`${a} × ${b} = ?`,a*b]}
+if(g<=6){a=10+r(30);b=r(9)+1;return Math.random()<.5?[`${a} × ${b} = ?`,a*b]:[`${a*b} ÷ ${b} = ?`,a]}
+if(g>=10){a=12+r(30);b=12+r(30);return[`${a} × ${b} = ?`,a*b]}a=r(9)+1;b=r(6);const x=r(12)+1;return[`${a}x + ${b} = ${a*x+b}, x = ?`,x]}
+const R=n=>RN(n)+1;
+const NZ=(q,c)=>{const o=new Set([String(c)]);while(o.size<4)o.add(String(c+RN(11)-5));return{q,o:[...o],a:String(c)}};
+const NUMD=(q,c,s)=>{const o=new Set([c.toFixed(1)]);while(o.size<4)o.add((c+(RN(9)-4)*s).toFixed(1));return{q,o:[...o],a:c.toFixed(1)}};
+const MT={
+add:m=>{const a=R(m),b=R(m);return NUM(`${a} + ${b} = ?`,a+b)},
+sub:m=>{const a=R(m)+1,b=R(a);return NUM(`${a} − ${b} = ?`,a-b)},
+mul:m=>{const a=R(m)+1,b=R(m)+1;return NUM(`${a} × ${b} = ?`,a*b)},
+mul2:m=>{const a=RN(90)+10,b=R(m)+1;return NUM(`${a} × ${b} = ?`,a*b)},
+div:m=>{const b=R(m)+1,c=R(m)+1;return NUM(`${b*c} ÷ ${b} = ?`,c)},
+nxt:m=>{const n=R(m)+1;return RN(2)?NUM(`What number comes after ${n}?`,n+1):NUM(`What number comes before ${n}?`,n-1)},
+hd:m=>{const n=R(m)*2;return RN(2)?NUM(`Half of ${n} = ?`,n/2):NUM(`Double ${n/2} = ?`,n)},
+cnt:()=>{const n=R(9),e=PK(['🍎','⭐','🐟','🎈','🚗','🌸']);return NUM(`How many?<br><span style='font-size:26px'>${e.repeat(n)}</span>`,n)},
+skip:()=>{const s=PK([2,5,10]),a=R(5)*s;return NUM(`${a}, ${a+s}, ${a+2*s}, ${a+3*s}, ?`,a+4*s)},
+pv2:()=>{const n=RN(90)+10,p=RN(2);return NUM(`In ${n} the digit in the ${['ones','tens'][p]} place is?`,+String(n)[1-p])},
+pv3:()=>{const n=RN(900)+100,p=RN(3);return NUM(`In ${n} the digit in the ${['ones','tens','hundreds'][p]} place is?`,+String(n)[2-p])},
+rnd:u=>{const n=RN(u*9)+u+1;return NUM(`Round ${n} to the nearest ${u}`,Math.round(n/u)*u)},
+per:()=>{const w=R(9)+1,h=R(9)+1;return NUM(`Perimeter of a ${w} × ${h} rectangle?`,2*(w+h))},
+area:()=>{const w=R(12)+1,h=R(12)+1;return NUM(`Area of a ${w} × ${h} rectangle?`,w*h)},
+tri:()=>{const b=R(8)*2,h=R(9)+1;return NUM(`Area of a triangle with base ${b} and height ${h}?`,b*h/2)},
+frac:()=>{const b=PK([2,3,4,5,10]),a=R(b-1),n=b*R(6);return NUM(`${a}/${b} of ${n} = ?`,a*n/b)},
+pct:()=>{const p=PK([10,20,25,50,75]),n=R(5)*20;return NUM(`${p}% of ${n} = ?`,p*n/100)},
+ord:()=>{const a=R(9),b=R(9),c=R(9);return NUM(`${a} + ${b} × ${c} = ?`,a+b*c)},
+neg:()=>{const a=R(15),b=R(15);return RN(2)?NZ(`−${a} + ${b} = ?`,b-a):NZ(`${a} − ${a+b} = ?`,-b)},
+eq1:()=>{const x=R(15),a=R(20);return NZ(`x + ${a} = ${x+a}, x = ?`,x)},
+eq2:()=>{const x=R(12),a=R(9)+1;return NZ(`${a}x = ${a*x}, x = ?`,x)},
+eq3:()=>{const x=R(12)-3,a=R(8)+1,b=R(20);return NZ(`${a}x + ${b} = ${a*x+b}, x = ?`,x)},
+pow:()=>{const a=R(15);return NUM(`${a}² = ?`,a*a)},
+sqrt:()=>{const a=R(15);return NUM(`√${a*a} = ?`,a)},
+avg:()=>{const m=R(20)+5,d=[R(5),R(5)];return NUM(`Average of ${[m-d[0],m+d[0],m-d[1],m+d[1]].join(', ')}?`,m)},
+dec:()=>{const a=R(90)/10,b=R(90)/10;return NUMD(`${a.toFixed(1)} + ${b.toFixed(1)} = ?`,a+b,.1)},
+pyth:()=>{const t=PK([[3,4,5],[5,12,13],[6,8,10],[8,15,17],[9,12,15],[7,24,25]]);return NUM(`A right triangle has legs ${t[0]} and ${t[1]}. The hypotenuse is?`,t[2])},
+vol:()=>{const a=R(6)+1,b=R(6)+1,c=R(6)+1;return NUM(`Volume of a ${a}×${b}×${c} box?`,a*b*c)},
+ang:()=>{const a=RN(150)+10;return NUM(`Two angles on a straight line: one is ${a}°. The other is?`,180-a)},
+money:()=>{const p=RN(90)+1;return NUM(`You pay 100 for an item that costs ${p}. Your change is?`,100-p)}};
+const MG=[0,
+[()=>MT.add(10),()=>MT.sub(10),()=>MT.nxt(20),()=>MT.hd(5),MT.cnt],
+[()=>MT.add(50),()=>MT.sub(50),()=>MT.nxt(100),()=>MT.hd(25),MT.skip,MT.pv2,()=>MT.mul(5),MT.money],
+[()=>MT.add(500),()=>MT.sub(500),()=>MT.mul(10),()=>MT.div(10),MT.pv3,MT.per,MT.frac,()=>MT.rnd(10)],
+[()=>MT.mul(12),()=>MT.mul2(9),()=>MT.div(12),()=>MT.rnd(100),MT.area,MT.per,MT.frac,MT.ord,MT.ang],
+[()=>MT.mul2(12),()=>MT.div(12),MT.dec,MT.pct,MT.ord,MT.frac,MT.area,MT.vol,MT.avg,MT.tri],
+[MT.neg,MT.dec,MT.pct,MT.ord,MT.avg,MT.tri,MT.vol,MT.frac,MT.eq1,MT.pow],
+[MT.neg,MT.eq1,MT.eq2,MT.eq3,MT.pow,MT.sqrt,MT.pct,MT.avg,MT.ang,MT.pyth],
+[MT.eq3,MT.eq2,MT.pow,MT.sqrt,MT.pyth,MT.avg,MT.pct,MT.neg,MT.vol,MT.tri]];
+function B(sets){const o=[];sets.forEach(([t,s])=>{const L=s.split(',').map(x=>x.split(':')),pool=[...new Set(L.map(x=>x[1]))];L.forEach(x=>o.push({t:t.replace('{k}',x[0]),a:x[1],p:pool}))});return o}
+const LB={
+sci:[B([
+['What sound does a {k} make?','cow:Moo,cat:Meow,dog:Woof,sheep:Baa,pig:Oink,duck:Quack,horse:Neigh,hen:Cluck'],
+['Which sense uses your {k}?','eyes:Sight,ears:Hearing,nose:Smell,tongue:Taste,skin:Touch'],
+['We use our ___ to {k}.','see:eyes,hear:ears,smell:nose,taste:tongue,walk:legs,hold things:hands,think:brain,chew food:teeth,breathe:lungs,pump blood:heart'],
+['What state of matter is {k}?','ice:Solid,water:Liquid,steam:Gas,rock:Solid,milk:Liquid,helium in a balloon:Gas'],
+['In which season do we see {k}?','snow:Winter,flowers growing:Spring,falling leaves:Autumn,long hot days:Summer,coats and scarves:Winter,swimming at the beach:Summer,baby animals being born:Spring,harvest time:Autumn'],
+['Where does a {k} live?','camel:Desert,penguin:Polar lands,clownfish:Ocean,lion:Savanna,monkey:Jungle,bear:Forest'],
+['What color is {k}?','the sky:Blue,grass:Green,a banana:Yellow,a tomato:Red,snow:White,coal:Black,an orange:Orange,an eggplant:Purple'],
+['Is a {k} living or non-living?','dog:Living,rock:Non-living,tree:Living,chair:Non-living,fish:Living,car:Non-living,flower:Living,book:Non-living']]),
+B([
+['Which planet is {k} from the Sun?','1st:Mercury,2nd:Venus,3rd:Earth,4th:Mars,5th:Jupiter,6th:Saturn,7th:Uranus,8th:Neptune'],
+['Animal group of the {k}?','dog:Mammal,eagle:Bird,salmon:Fish,snake:Reptile,frog:Amphibian,whale:Mammal,lizard:Reptile,owl:Bird,bat:Mammal,shark:Fish'],
+['Which body part {k}?','pumps blood:Heart,helps us breathe:Lungs,digests food:Stomach,controls the body:Brain,filters blood:Kidneys,holds the body up:Bones,moves the bones:Muscles'],
+['The symbol {k} stands for?','H:Hydrogen,O:Oxygen,C:Carbon,Fe:Iron,Na:Sodium,Au:Gold,He:Helium,Ag:Silver,Ca:Calcium,N:Nitrogen'],
+['Which plant part {k}?','absorbs water:Roots,makes food using sunlight:Leaves,holds the plant up:Stem,makes seeds:Flower'],
+['Which unit measures {k}?','length:Meter,mass:Kilogram,time:Second,temperature:Celsius,liquid volume:Liter,electric current:Ampere'],
+['Is {k} a renewable or non-renewable energy source?','the sun:Renewable,coal:Non-renewable,wind:Renewable,oil:Non-renewable,water power:Renewable,natural gas:Non-renewable'],
+['Who or what gives us {k}?','honey:Bees,milk:Cows,wool:Sheep,eggs:Hens,silk:Silkworms,bread:Bakers']]),
+B([
+['What is the chemical formula of {k}?','water:H2O,carbon dioxide:CO2,table salt:NaCl,oxygen gas:O2,methane:CH4,ammonia:NH3,hydrogen peroxide:H2O2,glucose:C6H12O6'],
+['Which cell part {k}?','controls the cell:Nucleus,makes energy:Mitochondria,does photosynthesis:Chloroplast,surrounds the cell:Cell membrane,gives plant cells shape:Cell wall'],
+['What is the SI unit of {k}?','force:Newton,energy:Joule,power:Watt,pressure:Pascal,frequency:Hertz,electric resistance:Ohm,electric charge:Coulomb'],
+['The atomic number of {k} is...','hydrogen:1,helium:2,carbon:6,nitrogen:7,oxygen:8,sodium:11,iron:26'],
+['Which gas {k}?','do plants release in photosynthesis:Oxygen,do we exhale:Carbon dioxide,makes up most of the air:Nitrogen,is the lightest gas:Hydrogen'],
+['What does {k} measure?','a thermometer:Temperature,a barometer:Air pressure,a voltmeter:Voltage,a speedometer:Speed,a ruler:Length,a stopwatch:Time,a scale:Mass,a compass:Direction'],
+['Which layer of Earth is {k}?','the outermost solid layer:Crust,the thickest layer:Mantle,the liquid metal layer:Outer core,the hottest center:Inner core'],
+['Who is linked to {k}?','gravity:Isaac Newton,the theory of relativity:Albert Einstein,penicillin:Alexander Fleming,the practical light bulb:Thomas Edison,radioactivity research:Marie Curie,the Periodic Table:Mendeleev'],
+['Which term means {k}?','heat transfer by direct touch:Conduction,heat transfer in fluids:Convection,heat transfer by waves:Radiation'],
+['Is {k} an acid or a base?','lemon juice:Acid,soap:Base,vinegar:Acid,baking soda:Base,stomach juice:Acid,bleach:Base']])],
+eng:[B([
+['Plural of {k}?','cat:cats,dog:dogs,box:boxes,bus:buses,child:children,mouse:mice,foot:feet,man:men,tooth:teeth,leaf:leaves,baby:babies,fish:fish'],
+['Opposite of {k}?','big:small,hot:cold,up:down,happy:sad,day:night,open:close,fast:slow,old:new,full:empty,hard:soft'],
+['Which word matches {k}?','🍎:Apple,🍌:Banana,🐶:Dog,🐱:Cat,🚗:Car,📚:Books,🏠:House,🌞:Sun,🌙:Moon,⭐:Star,🐟:Fish,🎈:Balloon'],
+['Choose a or an: ___ {k}','apple:an,book:a,egg:an,dog:a,orange:an,table:a,umbrella:an,car:a'],
+['Which color word is this? {k}','🔴:red,🔵:blue,🟢:green,🟡:yellow,⚫:black,⚪:white'],
+['Which word is the number {k}?','1:one,2:two,3:three,4:four,5:five,6:six,7:seven,8:eight,9:nine,10:ten']]),
+B([
+['Past tense of {k}?','go:went,eat:ate,see:saw,run:ran,write:wrote,buy:bought,take:took,swim:swam,come:came,give:gave,sit:sat,drink:drank'],
+['Same meaning as {k}?','big:large,small:tiny,happy:glad,fast:quick,smart:clever,begin:start,sad:unhappy,shut:close,end:finish,tired:sleepy'],
+['The word {k} is a...','run:Verb,happy:Adjective,table:Noun,quickly:Adverb,jump:Verb,beautiful:Adjective,Cairo:Noun,slowly:Adverb,tall:Adjective,teacher:Noun'],
+['Fill the blank: {k}','She ___ to school every day.:goes,They ___ playing football.:are,He ___ a new bike.:has,I ___ happy today.:am,We ___ our homework yesterday.:did,The cats ___ sleeping.:are'],
+['Opposite of {k}?','early:late,rich:poor,strong:weak,clean:dirty,easy:difficult,quiet:noisy,thick:thin,wet:dry'],
+['Plural of {k}?','city:cities,woman:women,knife:knives,wolf:wolves,sheep:sheep,person:people,goose:geese,lady:ladies']]),
+B([
+['Choose the correct word: {k}','Neither of the boys ___ here.:is,The books ___ on the shelf.:are,If I ___ you I would study.:were,She has ___ here since 2020.:been,I look forward to ___ you.:seeing,He suggested ___ early.:leaving,Each of the students ___ a book.:has,The team ___ playing well.:is'],
+['What does the idiom {k} mean?','break the ice:Start a conversation,piece of cake:Very easy,under the weather:Feeling sick,hit the books:Study hard,once in a blue moon:Very rarely,spill the beans:Reveal a secret'],
+['Which term means {k}?','a comparison using like or as:Simile,a comparison without like or as:Metaphor,giving human traits to objects:Personification,repeating the same first sound:Alliteration,an exaggeration:Hyperbole'],
+['Synonym of {k}?','abundant:plentiful,brave:courageous,ancient:old,rapid:swift,huge:enormous,honest:truthful,silent:quiet,difficult:hard'],
+['Antonym of {k}?','generous:selfish,ancient:modern,victory:defeat,expand:shrink,arrive:depart,accept:reject,increase:decrease,permanent:temporary'],
+['Choose the correct tense: {k}','Yesterday I ___ to the market.:went,Tomorrow she ___ travel.:will,I have ___ my lunch.:eaten,They were ___ a movie.:watching,By noon we ___ finished.:had'],
+['The word {k} is a...','quickly:Adverb,between:Preposition,and:Conjunction,wow:Interjection,she:Pronoun,beautiful:Adjective,run:Verb,freedom:Noun'],
+['Plural of {k}?','analysis:analyses,cactus:cacti,criterion:criteria,phenomenon:phenomena']])],
+ar:[B([
+['ما عكس كلمة {k}؟','كبير:صغير,طويل:قصير,حار:بارد,سريع:بطيء,نهار:ليل,فرح:حزن,جديد:قديم,قريب:بعيد,سعيد:حزين,نظيف:متسخ'],
+['ما جمع كلمة {k}؟','كتاب:كتب,قلم:أقلام,بيت:بيوت,ولد:أولاد,شجرة:أشجار,مدرسة:مدارس,طالب:طلاب,باب:أبواب,نجم:نجوم,زهرة:زهور'],
+['ما اليوم الذي بعد يوم {k}؟','السبت:الأحد,الأحد:الاثنين,الاثنين:الثلاثاء,الثلاثاء:الأربعاء,الأربعاء:الخميس,الخميس:الجمعة,الجمعة:السبت'],
+['ما اسم {k} بالعربية؟','🍎:تفاحة,🍌:موزة,🍇:عنب,🍓:فراولة,🍊:برتقالة,🍉:بطيخ,🍐:كمثرى,🥕:جزرة,🐱:قطة,🐶:كلب,🐟:سمكة,🐘:فيل'],
+['ما الحرف الأول في كلمة {k}؟','باب:ب,تفاح:ت,جمل:ج,دار:د,ريم:ر,سمك:س,شمس:ش,قمر:ق,نهر:ن,وردة:و'],
+['كم عدد حروف كلمة {k}؟','قمر:3,باب:3,شمس:3,كتاب:4,مدرسة:5,سيارة:5,طائرة:5,قلم:3']]),
+B([
+['ما مفرد كلمة {k}؟','كتب:كتاب,أقلام:قلم,بيوت:بيت,أشجار:شجرة,مدارس:مدرسة,رجال:رجل,نساء:امرأة,أبواب:باب,أطفال:طفل,معلمون:معلم'],
+['ما مرادف كلمة {k}؟','جميل:رائع,سريع:عاجل,كبير:ضخم,قديم:عتيق,شجاع:جريء,ذكي:فطن,حزين:كئيب,غني:ثري'],
+['ما نوع الكلمة {k}؟','كتب:فعل,مدرسة:اسم,جميل:صفة,يلعب:فعل,قمر:اسم,كبير:صفة,يقرأ:فعل,حديقة:اسم,طويل:صفة,يكتب:فعل'],
+['ما ضد كلمة {k}؟','كثير:قليل,غني:فقير,صعب:سهل,ضحك:بكاء,نور:ظلام,أمام:خلف,فوق:تحت,داخل:خارج,شمال:جنوب,صباح:مساء'],
+['أكمل: {k}','الشمس ___ في السماء.:تشرق,الطلاب ___ إلى المدرسة.:يذهبون,القطة ___ اللبن.:تشرب,الولد ___ الدرس.:يكتب'],
+['ما مؤنث {k}؟','ولد:بنت,رجل:امرأة,أسد:لبؤة,معلم:معلمة,طالب:طالبة,أخ:أخت,جد:جدة,عم:عمة'],
+['ما مذكر {k}؟','بنت:ولد,امرأة:رجل,معلمة:معلم,طالبة:طالب']]),
+B([
+['ما حكم الإعراب لـ {k}؟','الفاعل:مرفوع,المفعول به:منصوب,المضاف إليه:مجرور,المبتدأ:مرفوع,الخبر:مرفوع,اسم إن:منصوب,خبر كان:منصوب,الحال:منصوب'],
+['ما نوع الجملة {k}؟','الشمس مشرقة:اسمية,طلع القمر:فعلية,العلم نور:اسمية,يكتب الطالب:فعلية,السماء صافية:اسمية,ذهب الولد:فعلية'],
+['ما معنى {k}؟','الصدق:قول الحق,الكرم:كثرة العطاء,الأمانة:حفظ الحقوق,الصبر:تحمل المشقة,التواضع:عدم التكبر,الشجاعة:عدم الخوف'],
+['ما جمع {k}؟','رجل:رجال,كتاب:كتب,قلب:قلوب,مسجد:مساجد,عين:عيون,نهر:أنهار,جبل:جبال,بحر:بحار,يوم:أيام,سوق:أسواق'],
+['ما مضارع الفعل {k}؟','كتب:يكتب,ذهب:يذهب,قرأ:يقرأ,لعب:يلعب,شرب:يشرب,أكل:يأكل,فتح:يفتح,جلس:يجلس'],
+['ما ماضي الفعل {k}؟','يدرس:درس,يسافر:سافر,يعمل:عمل,ينام:نام,يضحك:ضحك,يركض:ركض,يسمع:سمع,يفهم:فهم'],
+['ما مثنى {k}؟','كتاب:كتابان,قلم:قلمان,ولد:ولدان,بنت:بنتان,معلم:معلمان,باب:بابان']])],
+soc:[B([
+['ما عاصمة {k}؟','مصر:القاهرة,فرنسا:باريس,اليابان:طوكيو,إيطاليا:روما,إسبانيا:مدريد,ألمانيا:برلين,بريطانيا:لندن,السعودية:الرياض,تركيا:أنقرة,كندا:أوتاوا,الهند:نيودلهي,المغرب:الرباط,أمريكا:واشنطن'],
+['في أي قارة تقع {k}؟','مصر:أفريقيا,البرازيل:أمريكا الجنوبية,اليابان:آسيا,فرنسا:أوروبا,كندا:أمريكا الشمالية,أستراليا:أستراليا,الصين:آسيا,كينيا:أفريقيا'],
+['أين يعمل {k}؟','المعلم:المدرسة,الطبيب:المستشفى,المزارع:المزرعة,الطيار:الطائرة,رجل الإطفاء:محطة الإطفاء,الخباز:المخبز,أمين المكتبة:المكتبة,البحار:السفينة'],
+['{k}؟','عاصمة مصر:القاهرة,أطول نهر في مصر:النيل,القناة المشهورة في مصر:قناة السويس,مدينة الأهرامات:الجيزة,ثاني أكبر مدينة في مصر:الإسكندرية,مدينة معبد أبو سمبل:أسوان'],
+['كم {k}؟','عدد أيام الأسبوع:7,عدد أشهر السنة:12,عدد القارات:7,عدد المحيطات:5,عدد ساعات اليوم:24,عدد دقائق الساعة:60,عدد الفصول:4,عدد ألوان قوس قزح:7'],
+['ما اتجاه {k}؟','شروق الشمس:الشرق,غروب الشمس:الغرب,عكس الشمال:الجنوب,عكس الشرق:الغرب'],
+['في أي فصل نرى {k}؟','الثلج:الشتاء,الأزهار المتفتحة:الربيع,تساقط الأوراق:الخريف,الأيام الحارة الطويلة:الصيف']]),
+B([
+['أين يقع {k}؟','الأهرامات:مصر,برج إيفل:فرنسا,تمثال الحرية:أمريكا,ساعة بيج بن:بريطانيا,الكولوسيوم:إيطاليا,تاج محل:الهند,سور الصين العظيم:الصين,تمثال المسيح المخلص:البرازيل,دار أوبرا سيدني:أستراليا,برج خليفة:الإمارات'],
+['{k}؟','أكبر محيط:المحيط الهادئ,أطول نهر في أفريقيا:النيل,أكبر صحراء حارة:الصحراء الكبرى,أعلى جبل:إيفرست,أكبر قارة:آسيا,أصغر قارة:أستراليا,أكبر دولة مساحة:روسيا,أكبر غابة مطيرة:الأمازون'],
+['مصر القديمة: {k}؟','من بنى الأهرامات:المصريون القدماء,الكتابة عند المصريين القدماء:الهيروغليفية,ورق المصريين القدماء:البردي,لقب حاكم مصر القديمة:الفرعون,الملك الصغير صاحب القناع الذهبي:توت عنخ آمون,ملكة مصرية مشهورة:كليوباترا,حفظ الجثث:التحنيط,التمثال الذي يحرس الأهرامات:أبو الهول'],
+['ما عاصمة {k}؟','السعودية:الرياض,الإمارات:أبوظبي,المغرب:الرباط,الأردن:عمان,العراق:بغداد,ليبيا:طرابلس,تونس:تونس,الجزائر:الجزائر,السودان:الخرطوم,لبنان:بيروت,الكويت:الكويت,قطر:الدوحة'],
+['أي مدينة مصرية {k}؟','مشهورة بالأهرامات:الجيزة,عاصمة مصر:القاهرة,فيها مكتبة الإسكندرية:الإسكندرية,فيها السد العالي:أسوان,فيها معبد الكرنك:الأقصر,على ساحل البحر الأحمر:الغردقة'],
+['أي بلد هو {k}؟','أرض الأهرامات:مصر,أرض برج إيفل:فرنسا,أرض السوشي:اليابان,أرض البيتزا:إيطاليا,أرض الكنغر:أستراليا,أرض شجرة القيقب:كندا'],
+['أي بحر أو قناة {k}؟','تربط المتوسط بالأحمر:قناة السويس,شرق مصر:البحر الأحمر,شمال مصر:البحر المتوسط,أطول نهر:النيل']]),
+B([
+['متى {k}؟','افتتحت قناة السويس:1869,قامت ثورة يوليو:1952,حدثت حرب أكتوبر:1973,بدأت الحرب العالمية الأولى:1914,بدأت الحرب العالمية الثانية:1939,انتهت الحرب العالمية الثانية:1945,اكتشف كولومبوس أمريكا:1492,بدأت الثورة الفرنسية:1789'],
+['ما عاصمة {k}؟','الأرجنتين:بوينس آيرس,تشيلي:سانتياغو,بيرو:ليما,كولومبيا:بوغوتا,البرتغال:لشبونة,اليونان:أثينا,السويد:ستوكهولم,النرويج:أوسلو,بولندا:وارسو,النمسا:فيينا,هولندا:أمستردام,سويسرا:برن,تايلاند:بانكوك,إندونيسيا:جاكرتا,باكستان:إسلام آباد,كينيا:نيروبي,إثيوبيا:أديس أبابا'],
+['من هو {k}؟','أول رئيس لمصر:محمد نجيب,قائد ثورة 1952:جمال عبد الناصر,مؤسس مصر الحديثة في القرن التاسع عشر:محمد علي,موحد مصر العليا والسفلى:نارمر,مؤسس الإسكندرية:الإسكندر الأكبر,أول رئيس أمريكي:جورج واشنطن'],
+['ما معنى {k}؟','خط العرض:البعد شمال أو جنوب خط الاستواء,خط الطول:البعد شرق أو غرب خط جرينتش,خط الاستواء:خط يقسم الأرض نصفين,المناخ:متوسط حالة الطقس لسنوات طويلة,الكثافة السكانية:عدد السكان في الكيلومتر المربع,التصدير:بيع السلع للخارج,الاستيراد:شراء السلع من الخارج,الديمقراطية:حكم الشعب'],
+['أي منظمة {k}؟','تعمل من أجل السلام العالمي:الأمم المتحدة,تهتم بالصحة العالمية:منظمة الصحة العالمية,تهتم بالأطفال:اليونيسف,تهتم بالتعليم والثقافة:اليونسكو,تجمع الدول العربية:جامعة الدول العربية,تجمع الدول الأفريقية:الاتحاد الأفريقي'],
+['ما المورد الطبيعي الذي {k}؟','يستخرج من باطن الأرض كوقود:البترول,يستخدم في صنع الأسلاك:النحاس,وقود من النباتات القديمة:الفحم,يستخدم في صنع الزجاج:الرمل,يستخدم في البناء من المحاجر:الحجر الجيري'],
+['ما أطول نهر في {k}؟','أفريقيا:النيل,أمريكا الجنوبية:الأمازون,آسيا:اليانغتسي,أوروبا:الفولغا']])],
+life:[B([
+['Is this safe? {k}','Wear a seatbelt:Safe,Play with matches:Unsafe,Cross at the crosswalk:Safe,Talk to strangers online:Unsafe,Wear a helmet when biking:Safe,Run into the street:Unsafe,Wash your hands before eating:Safe,Touch a hot stove:Unsafe'],
+['Healthy or unhealthy? {k}','🥦:Healthy,🍔:Unhealthy,🍎:Healthy,🍟:Unhealthy,🥛:Healthy,🍬:Unhealthy,🥕:Healthy,🍩:Unhealthy,🍌:Healthy,🥤:Unhealthy'],
+['What do you say when {k}?','someone helps you:Thank you,you bump into someone:Sorry,you want something:Please,you meet someone:Hello,you leave:Goodbye,you wake up:Good morning,you go to bed:Good night,you sneeze:Excuse me'],
+['When should you {k}?','brush your teeth:Morning and night,wash your hands:Before eating,sleep:At night,drink water:All day,do homework:After school,exercise:Every day'],
+['What does the {k} mean?','red light:Stop,green light:Go,yellow light:Get ready'],
+['Who should you ask for help when {k}?','you are lost in a mall:Security guard,you are sick at school:Nurse,there is a fire:Firefighter,a crime happens:Police,you are badly hurt:Doctor,you have a homework question:Teacher'],
+['Which item is used {k}?','to cut paper:Scissors,to write:Pencil,to clean teeth:Toothbrush,to eat soup:Spoon,to dry yourself:Towel,to tell time:Clock,to carry books:Backpack,to drink:Cup'],
+['Is this a good habit? {k}','Sleeping early:Good,Eating vegetables:Good,Biting nails:Bad,Throwing trash on the ground:Bad,Saying please:Good,Lying:Bad']]),
+B([
+['Is this safe online? {k}','Sharing your password:Unsafe,Using a strong password:Safe,Clicking unknown links:Unsafe,Telling a parent about a strange message:Safe,Posting your home address:Unsafe,Logging out on shared computers:Safe,Talking to strangers in games:Unsafe,Keeping software updated:Safe'],
+['Egypt emergency number for {k}?','Ambulance:123,Police:122,Fire department:180,Traffic police:128'],
+['Which skill helps with {k}?','managing money:Budgeting,planning your day:Time management,solving problems:Critical thinking,working in a group:Teamwork,speaking clearly:Communication,controlling anger:Self-control'],
+['Need or want? {k}','Food:Need,Water:Need,Video games:Want,Shelter:Need,Toys:Want,Clean air:Need,Candy:Want,Medicine when sick:Need'],
+['What should you do {k}?','if you smell smoke:Leave and call for help,if a stranger offers a ride:Say no and tell an adult,if you feel angry:Take deep breaths,if a friend is sad:Be kind and listen,if you find money on the street:Give it to an adult,if you see bullying:Tell a trusted adult'],
+['Which food group is {k}?','rice:Grains,milk:Dairy,chicken:Protein,apple:Fruits,carrot:Vegetables,cheese:Dairy,beans:Protein,bread:Grains,orange:Fruits,spinach:Vegetables'],
+['About how much sleep? {k}','a child needs about:9-11 hours,a teen needs about:8-10 hours,an adult needs about:7-9 hours'],
+['Is this a healthy habit? {k}','Drinking water:Healthy,Exercising:Healthy,Skipping breakfast:Unhealthy,Sleeping late every night:Unhealthy,Washing hands:Healthy,Too much screen time:Unhealthy']]),
+B([
+['Which financial term means {k}?','money you earn from work:Income,money you spend:Expense,saving money for later:Savings,money borrowed from a bank:Loan,extra money charged on a loan:Interest,a plan for spending:Budget,money you owe:Debt,a paper proving you paid:Receipt'],
+['Which skill is {k}?','listening carefully:Active listening,staying calm under pressure:Resilience,thinking before acting:Self-control,setting goals and steps:Planning,working with others:Collaboration,speaking in front of people:Public speaking,spotting fake news:Media literacy,learning from mistakes:Growth mindset'],
+['What is the best way to {k}?','handle online bullying:Block and report,protect passwords:Keep them private,manage stress:Exercise and rest,prepare for exams:Study with a plan,resolve a conflict:Talk calmly,stay safe in a fire:Leave the building,handle a small cut:Clean and cover it,avoid burnout:Take breaks'],
+['First aid: what do you do for {k}?','a nosebleed:Lean forward and pinch the nose,a burn:Cool it with running water,bleeding:Apply firm pressure,fainting:Lay the person down,a sprained ankle:Rest and apply ice'],
+['Egypt emergency number for {k}?','Ambulance:123,Police:122,Fire department:180,Traffic police:128,Tourist police:126'],
+['Is this a good money habit? {k}','Saving part of your allowance:Good,Buying everything you see:Bad,Comparing prices:Good,Tracking spending:Good,Borrowing to buy toys:Bad,Planning before shopping:Good'],
+['Which career {k}?','treats sick people:Doctor,builds houses and bridges:Engineer,teaches students:Teacher,flies planes:Pilot,defends people in court:Lawyer,designs software:Programmer,grows crops:Farmer,cooks in restaurants:Chef'],
+['Is this a leadership trait? {k}','Listening to the team:Yes,Blaming others:No,Taking responsibility:Yes,Ignoring ideas:No']])],
+rel:[B([
+['كم عدد {k}؟','الصلوات المفروضة في اليوم:5,أركان الإسلام:5,أركان الإيمان:6,أيام الأسبوع:7,ركعات صلاة الفجر:2,ركعات صلاة المغرب:3,ركعات صلاة الظهر:4,ركعات صلاة العشاء:4'],
+['ماذا نقول {k}؟','قبل الأكل:بسم الله,بعد الأكل:الحمد لله,عند العطاس:الحمد لله,عند اللقاء:السلام عليكم,عند الشكر:جزاك الله خيرا'],
+['من هو {k}؟','أول الأنبياء:آدم,آخر الأنبياء:محمد ﷺ,خليل الله:إبراهيم,كليم الله:موسى,الذي ابتلعه الحوت:يونس,أول من أذن في الإسلام:بلال,الصديق:أبو بكر,الفاروق:عمر'],
+['ما {k}؟','قبلة المسلمين:الكعبة,كتاب المسلمين:القرآن الكريم,الشهر الذي نصوم فيه:رمضان,مكان الصلاة:المسجد,أول سورة في القرآن:الفاتحة,يوم صلاة الجمعة الجامعة:الجمعة,العيد بعد رمضان:عيد الفطر,العيد الذي نذبح فيه الأضحية:عيد الأضحى'],
+['هل {k} من الأخلاق الحسنة أم السيئة؟','الصدق:حسنة,الكذب:سيئة,الأمانة:حسنة,الغش:سيئة,الكرم:حسنة,السرقة:سيئة,بر الوالدين:حسنة,الأذى:سيئة'],
+['ما اسم {k}؟','الصلاة التي نصليها عند الفجر:الفجر,الصلاة بعد الظهر:العصر,الصلاة عند الغروب:المغرب,الصلاة بعد المغرب:العشاء,الصلاة في منتصف النهار:الظهر'],
+['ما الركن رقم {k} من أركان الإسلام؟','1:الشهادتان,2:الصلاة,3:الزكاة,4:الصوم,5:الحج'],
+['من هي {k}؟','أم المؤمنين الأولى:خديجة,أم النبي:آمنة,بنت النبي:فاطمة,زوجة النبي بعد خديجة:سودة']]),
+B([
+['من هو {k}؟','أول الخلفاء الراشدين:أبو بكر الصديق,ثاني الخلفاء الراشدين:عمر بن الخطاب,ثالث الخلفاء الراشدين:عثمان بن عفان,رابع الخلفاء الراشدين:علي بن أبي طالب,المؤذن الأول:بلال بن رباح,أمين هذه الأمة:أبو عبيدة بن الجراح,سيف الله المسلول:خالد بن الوليد,النبي الذي ألقي في النار فكانت بردا وسلاما:إبراهيم عليه السلام,النبي الذي ألقي في الجب:يوسف عليه السلام,النبي الذي شق البحر بعصاه:موسى عليه السلام'],
+['كم عدد {k}؟','أركان الإسلام:5,أركان الإيمان:6,سور القرآن الكريم:114,أجزاء القرآن الكريم:30,ركعات الصلوات المفروضة في اليوم:17,الأنبياء المذكورين في القرآن:25'],
+['ما السورة التي {k}؟','أولها الحمد لله رب العالمين:الفاتحة,فيها آية الكرسي:البقرة,اسمها يدل على النمل:النمل,اسمها يدل على النحل:النحل,تسمى قلب القرآن:يس,تعدل ثلث القرآن:الإخلاص,فيها قصة أصحاب الكهف:الكهف,فيها قصة مريم:مريم'],
+['ما معنى {k}؟','التوحيد:الإيمان بأن الله واحد,الزكاة:إخراج جزء من المال للفقراء,الصيام:الامتناع عن الطعام والشراب من الفجر إلى المغرب,الحج:زيارة بيت الله الحرام,الصدقة:العطاء لوجه الله,الإحسان:إتقان العمل,التقوى:خشية الله,الأمانة:أداء الحقوق'],
+['في أي شهر هجري {k}؟','نصوم:رمضان,نحج:ذو الحجة,يحتفل المسلمون بالمولد النبوي:ربيع الأول,نزل القرآن:رمضان,تبدأ السنة الهجرية:محرم,نحتفل بعيد الفطر:شوال'],
+['ما حكم {k}؟','الصلاة المفروضة:فرض,صلاة الوتر:سنة,السرقة:حرام,بر الوالدين:واجب,صيام رمضان:فرض,الغيبة:حرام,صلاة الضحى:سنة,الكذب:حرام'],
+['من هو النبي الذي {k}؟','بنى السفينة:نوح,رزقه الله الملك والحكمة:سليمان,تكلم في المهد:عيسى,ابتلعه الحوت:يونس,صبر على المرض:أيوب,قتل جالوت:داود']]),
+B([
+['في أي غزوة {k}؟','انتصر المسلمون في أول معركة كبرى:بدر,أصيب النبي في وجهه:أحد,حفر المسلمون الخندق:الخندق,فتح الله مكة:فتح مكة,وقعت في وادي حنين:حنين,قاد خالد بن الوليد الجيش بعد استشهاد القادة:مؤتة'],
+['ما اسم {k}؟','أول مسجد بني في الإسلام:مسجد قباء,المسجد الذي فيه الكعبة:المسجد الحرام,المسجد الذي أسري إليه:المسجد الأقصى,مسجد النبي في المدينة:المسجد النبوي,المدينة التي هاجر إليها النبي:المدينة المنورة,الجبل الذي نزل فيه الوحي:جبل حراء'],
+['من هو مؤلف {k}؟','صحيح البخاري:الإمام البخاري,صحيح مسلم:الإمام مسلم,الموطأ:الإمام مالك,المسند:الإمام أحمد'],
+['ما معنى {k}؟','الإحسان:أن تعبد الله كأنك تراه,الإخلاص:العمل لله وحده,الاستغفار:طلب المغفرة,التوكل:الاعتماد على الله مع الأخذ بالأسباب,الشكر:الاعتراف بالنعمة,الصبر:تحمل المشقة دون جزع'],
+['كم عدد {k}؟','سور القرآن الكريم:114,آيات سورة الفاتحة:7,أجزاء القرآن:30,آيات سورة الإخلاص:4,ركعات صلاة الجمعة:2,أسماء الله الحسنى:99,سنوات الدعوة قبل الهجرة تقريبا:13'],
+['ما حكم {k}؟','ترك الصلاة عمدا:حرام,الصوم في رمضان للقادر:فرض,أداء الزكاة عند توفر شروطها:فرض,الحج لمن استطاع:فرض,الربا:حرام,قراءة القرآن:سنة'],
+['من هو {k}؟','أول من آمن من الرجال:أبو بكر الصديق,أول من آمن من الصبيان:علي بن أبي طالب,أول من آمنت من النساء:خديجة,أول شهيدة في الإسلام:سمية,أول مؤذن:بلال بن رباح,الفاروق:عمر بن الخطاب,ذو النورين:عثمان بن عفان'],
+['متى {k}؟','هاجر النبي إلى المدينة:622 م,فتح مكة:8 هـ,غزوة بدر:2 هـ,غزوة أحد:3 هـ'],
+['ما اسم {k}؟','أطول سورة في القرآن:البقرة,أقصر سورة في القرآن:الكوثر,أول سورة نزلت:العلق,السورة التي تسمى عروس القرآن:الرحمن,السورة التي ليس في أولها بسملة:التوبة,السورة التي تعدل ثلث القرآن:الإخلاص']])]};
+function learnQ(s,g){g=Math.min(8,Math.max(1,g));if(s=='math'){const m=PK(MG[g])();return{q:m.q,o:sh(m.o),a:m.a}}const x=PK(LB[s][g<=3?0:g<=6?1:2]),o=new Set([x.a]);while(o.size<Math.min(4,x.p.length))o.add(PK(x.p));return{q:x.t,o:sh([...o]),a:x.a}}
+
+const KM={
+cnt:m=>{const n=R(m),e=PK(['🍎','⭐','🐟','🎈','🚗','🌸']);return NUM(`How many?<br><span style='font-size:26px'>${e.repeat(n)}</span>`,n)},
+big:m=>{const a=R(m);let b;do b=R(m);while(b==a);return{q:'Which number is bigger?',o:[String(a),String(b)],a:String(Math.max(a,b))}},
+small:m=>{const a=R(m);let b;do b=R(m);while(b==a);return{q:'Which number is smaller?',o:[String(a),String(b)],a:String(Math.min(a,b))}},
+mid:()=>{const n=R(40);return NUM(`What number is between ${n} and ${n+2}?`,n+1)}};
+const MK=[[()=>KM.cnt(9),()=>MT.nxt(9),()=>MT.add(4),()=>MT.sub(5),()=>KM.big(10),()=>KM.small(10)],
+[()=>KM.cnt(20),()=>MT.nxt(20),()=>MT.add(9),()=>MT.sub(10),()=>KM.big(20),KM.mid,()=>KM.small(20)],
+[()=>MT.add(10),()=>MT.sub(15),()=>MT.nxt(50),()=>KM.cnt(20),KM.mid,()=>MT.hd(10),()=>KM.big(50)]];
+const LK={
+sci:[B([
+['What animal is this? {k}','🐶:Dog,🐱:Cat,🐄:Cow,🐑:Sheep,🐷:Pig,🦆:Duck,🐴:Horse,🐔:Hen,🐟:Fish,🐦:Bird,🐘:Elephant,🦁:Lion'],
+['What sound does this make? {k}','🐄:Moo,🐱:Meow,🐶:Woof,🐑:Baa,🐷:Oink,🦆:Quack,🐴:Neigh,🐔:Cluck'],
+['What color is {k}?','the sun:Yellow,the sky:Blue,grass:Green,a tomato:Red,snow:White,a banana:Yellow,an orange:Orange,the night:Black,a leaf:Green,a rose:Red'],
+['Which body part do we use to {k}?','see:Eyes,hear:Ears,smell:Nose,taste:Tongue,walk:Legs,clap:Hands,eat:Mouth,think:Brain'],
+['Is it day or night? {k}','☀️:Day,🌙:Night,⭐:Night,🌞:Day,🌅:Day,🌌:Night'],
+['What is the weather? {k}','☀️:Sunny,🌧️:Rainy,☁️:Cloudy,❄️:Snowy,💨:Windy,⛈️:Stormy'],
+['Is it living? {k}','🐶:Living,🌳:Living,🪨:Non-living,🚗:Non-living,🌸:Living,⚽:Non-living']]),
+B([
+['Where does it live? {k}','🐟:Water,🐦:Nest,🐝:Hive,🐄:Farm,🐧:Ice,🐪:Desert,🐒:Jungle,🕷️:Web'],
+['What does it eat? {k}','🐄:Grass,🐰:Carrot,🐵:Banana,🐶:Bones,🐦:Seeds,🐝:Nectar,🐱:Fish,🐼:Bamboo'],
+['What is the baby of {k}?','a cat:Kitten,a dog:Puppy,a cow:Calf,a sheep:Lamb,a hen:Chick,a horse:Foal,a duck:Duckling,a frog:Tadpole'],
+['Which sense do we use with {k}?','our eyes:Seeing,our ears:Hearing,our nose:Smelling,our tongue:Tasting,our skin:Touching'],
+['Which season? {k}','⛄:Winter,🌸:Spring,☀️:Summer,🍂:Autumn,🧥:Winter,🏖️:Summer'],
+['What does a plant need to grow? {k}','☀️:Sunlight,💧:Water,🌱:Soil,💨:Air'],
+['What is it made of? {k}','a wooden table:Wood,a glass window:Glass,a metal spoon:Metal,a plastic bottle:Plastic,a paper book:Paper,a cotton shirt:Cotton'],
+['Hot or cold? {k}','🔥:Hot,🧊:Cold,☕:Hot,🍦:Cold,❄️:Cold,☀️:Hot'],
+['Which part of the plant is it? {k}','under the ground:Roots,green and flat:Leaf,tall and holds the plant:Stem,colorful and smells nice:Flower']]),
+B([
+['Which planet is this? {k}','we live on it:Earth,the red planet:Mars,the biggest planet:Jupiter,has rings:Saturn,closest to the Sun:Mercury'],
+['Animal group of {k}?','🐶:Mammal,🐦:Bird,🐟:Fish,🐍:Reptile,🐸:Amphibian,🐘:Mammal,🦅:Bird,🐊:Reptile'],
+['What is {k} used for?','a thermometer:Temperature,a ruler:Length,a clock:Time,a scale:Weight,a magnifying glass:Looking closely'],
+['Which state of matter? {k}','🧊:Solid,💧:Liquid,💨:Gas,🪨:Solid,🥛:Liquid,🎈:Gas'],
+['Which healthy habit is this? {k}','🥦:Eating vegetables,🏃:Exercise,😴:Sleeping well,🧼:Washing hands,🪥:Brushing teeth,💧:Drinking water'],
+['Is it a source of light? {k}','☀️:Yes,🪨:No,💡:Yes,🪑:No,🔦:Yes,📚:No,🕯️:Yes,🧸:No'],
+['What do we get from {k}?','cows:Milk,bees:Honey,hens:Eggs,sheep:Wool,trees:Wood,the sun:Light and heat'],
+['Plant or animal? {k}','🌳:Plant,🐶:Animal,🌹:Plant,🐟:Animal,🌽:Plant,🐝:Animal,🥕:Plant,🦋:Animal'],
+['Which body part {k}?','pumps blood:Heart,helps us breathe:Lungs,holds us up:Bones,controls the body:Brain'],
+['How many {k}?','legs does a spider have:8,legs does a dog have:4,wings does a bird have:2,eyes do we have:2,fingers are on one hand:5,planets are in the solar system:8,days are in a week:7,legs does an insect have:6']])],
+eng:[B([
+['Which letter does {k} start with?','🍎 Apple:A,⚽ Ball:B,🐱 Cat:C,🐶 Dog:D,🐘 Elephant:E,🐟 Fish:F,🍇 Grapes:G,🏠 House:H,🍦 Ice cream:I,🧃 Juice:J,🪁 Kite:K,🦁 Lion:L,🐒 Monkey:M,🪺 Nest:N,🍊 Orange:O,🐧 Penguin:P,👸 Queen:Q,🌈 Rainbow:R,☀️ Sun:S,🐢 Turtle:T,☂️ Umbrella:U,🎻 Violin:V,🍉 Watermelon:W,🎺 Xylophone:X,🛥️ Yacht:Y,🦓 Zebra:Z'],
+['Which is the small letter of {k}?','A:a,B:b,C:c,D:d,E:e,F:f,G:g,H:h,I:i,J:j,K:k,L:l,M:m'],
+['Which is the capital letter of {k}?','n:N,o:O,p:P,q:Q,r:R,s:S,t:T,u:U,v:V,w:W,x:X,y:Y,z:Z']]),
+B([
+['Which word is this? {k}','🐶:Dog,🐱:Cat,🌞:Sun,🚗:Car,🏠:House,📚:Book,🍎:Apple,🐟:Fish,🌙:Moon,🌳:Tree,👟:Shoe,🎈:Balloon'],
+['Which letter does the word {k} start with?','dog:d,cat:c,sun:s,fish:f,ball:b,pig:p,hat:h,milk:m,egg:e,top:t,zip:z,jam:j'],
+['Which word is the number {k}?','1:one,2:two,3:three,4:four,5:five,6:six,7:seven,8:eight,9:nine,10:ten'],
+['Which color word is this? {k}','🔴:red,🔵:blue,🟢:green,🟡:yellow,🟠:orange,🟣:purple,⚫:black,⚪:white'],
+['Choose a or an: ___ {k}','apple:an,book:a,egg:an,dog:a,orange:an,table:a,umbrella:an,car:a'],
+['Opposite of {k}?','big:small,hot:cold,up:down,happy:sad,day:night,open:close']]),
+B([
+['Which word rhymes with {k}?','cat:hat,dog:log,sun:run,pen:ten,bed:red,cake:lake,star:car,king:ring'],
+['Plural of {k}?','cat:cats,dog:dogs,book:books,box:boxes,bus:buses,child:children,man:men,foot:feet,mouse:mice,baby:babies'],
+['Opposite of {k}?','big:small,hot:cold,up:down,happy:sad,day:night,open:close,fast:slow,old:new,full:empty,hard:soft,in:out,on:off'],
+['Missing letter: {k}','c_t:a,d_g:o,s_n:u,b_d:e,p_g:i,h_t:a,b_x:o,r_n:u'],
+['Which word starts with the letter {k}?','B:Ball,C:Cat,D:Dog,F:Fish,S:Sun,M:Monkey,P:Pig,T:Table'],
+['Choose the right word: {k}','I ___ a boy.:am,She ___ a girl.:is,They ___ happy.:are,It ___ a cat.:is,We ___ friends.:are,He ___ my brother.:is']])],
+ar:[B([
+['ما الحرف الأول في كلمة {k}؟','🍎 تفاح:ت,🐱 قطة:ق,🐟 سمكة:س,🌙 قمر:ق,🌞 شمس:ش,🏠 بيت:ب,🐘 فيل:ف,🐪 جمل:ج,🦆 بطة:ب,🌹 وردة:و,🚗 سيارة:س,📚 كتاب:ك'],
+['ما اسم هذا الحرف؟ {k}','أ:ألف,ب:باء,ت:تاء,ث:ثاء,ج:جيم,ح:حاء,خ:خاء,د:دال,ذ:ذال,ر:راء,ز:زاي,س:سين,ش:شين,ص:صاد,ض:ضاد,ط:طاء,ظ:ظاء,ع:عين,غ:غين,ف:فاء,ق:قاف,ك:كاف,ل:لام,م:ميم,ن:نون,ه:هاء,و:واو,ي:ياء'],
+['ما اسم {k} بالعربية؟','🍌:موزة,🍇:عنب,🍓:فراولة,🍊:برتقالة,🍉:بطيخ,🥕:جزرة,🐶:كلب,🐟:سمكة,🐘:فيل,🐱:قطة'],
+['ما لون {k}؟','الشمس:أصفر,السماء:أزرق,العشب:أخضر,الطماطم:أحمر,الثلج:أبيض,الليل:أسود']]),
+B([
+['ما عكس كلمة {k}؟','كبير:صغير,طويل:قصير,حار:بارد,سريع:بطيء,نهار:ليل,فرح:حزن,جديد:قديم,قريب:بعيد'],
+['ما جمع كلمة {k}؟','كتاب:كتب,قلم:أقلام,بيت:بيوت,ولد:أولاد,شجرة:أشجار,باب:أبواب,نجم:نجوم,زهرة:زهور'],
+['ما اليوم بعد يوم {k}؟','السبت:الأحد,الأحد:الاثنين,الاثنين:الثلاثاء,الثلاثاء:الأربعاء,الأربعاء:الخميس,الخميس:الجمعة,الجمعة:السبت'],
+['ما الحرف الأخير في كلمة {k}؟','قمر:ر,باب:ب,كتاب:ب,شمس:س,جمل:ل,قلم:م,نهر:ر,فيل:ل'],
+['كم عدد أحرف كلمة {k}؟','قمر:3,باب:3,شمس:3,قلم:3,كتاب:4,سيارة:5,مدرسة:5,طائرة:5'],
+['ما اسم {k}؟','🍎:تفاحة,🍌:موزة,🍇:عنب,🌹:وردة,🏠:بيت,📚:كتاب,⭐:نجمة,🌙:قمر'],
+['ما الحرف الناقص: {k}','ك_اب:ت,ق_م:ل,ش_س:م,ب_ت:ي,س_ك:م,ن_ر:ه']]),
+B([
+['ما مفرد كلمة {k}؟','كتب:كتاب,أقلام:قلم,بيوت:بيت,أشجار:شجرة,أبواب:باب,رجال:رجل,أطفال:طفل,نجوم:نجم'],
+['ما نوع الكلمة {k}؟','قلم:اسم,يكتب:فعل,جميل:صفة,كتاب:اسم,يلعب:فعل,كبير:صفة,شجرة:اسم,يقرأ:فعل,طويل:صفة,قمر:اسم'],
+['ما ضد كلمة {k}؟','كثير:قليل,غني:فقير,صعب:سهل,ضحك:بكاء,نور:ظلام,فوق:تحت,داخل:خارج,صباح:مساء,أمام:خلف,حلو:مر'],
+['ما مذكر كلمة {k}؟','بنت:ولد,امرأة:رجل,معلمة:معلم,طالبة:طالب,أخت:أخ,جدة:جد'],
+['ما مؤنث كلمة {k}؟','ولد:بنت,رجل:امرأة,معلم:معلمة,طالب:طالبة,أخ:أخت,جد:جدة'],
+['أكمل: {k}','الشمس ___ في السماء.:تشرق,القطة ___ اللبن.:تشرب,الولد ___ الدرس.:يكتب,الطالب ___ الكتاب.:يقرأ'],
+['أي كلمة تبدأ بحرف {k}؟','ب:باب,ج:جمل,س:سمكة,ش:شمس,ق:قمر,ك:كتاب,م:مدرسة,ن:نجمة']])],
+soc:[B([
+['من هذا؟ {k}','👩:أم,👨:أب,👧:بنت,👦:ولد,👵:جدة,👴:جد,👶:طفل'],
+['أين يعمل {k}؟','المعلم:المدرسة,الطبيب:المستشفى,المزارع:المزرعة,الطيار:الطائرة,رجل الإطفاء:محطة الإطفاء,الخباز:المخبز'],
+['{k}؟','عاصمة مصر:القاهرة,أطول نهر في مصر:النيل,مدينة الأهرامات:الجيزة,اسم بلدنا:مصر,القناة المشهورة في مصر:قناة السويس'],
+['كم {k}؟','عدد أيام الأسبوع:7,عدد أشهر السنة:12,عدد الفصول:4,عدد ألوان قوس قزح:7,عدد أصابع اليد:5,عدد عيون الإنسان:2'],
+['ما المكان الذي {k}؟','نتعلم فيه:المدرسة,نشتري منه الخبز:المخبز,نعالج فيه:المستشفى,نشتري منه الخضار:السوق,نلعب فيه:الحديقة,نصلي فيه:المسجد'],
+['ما وسيلة النقل التي {k}؟','تطير في السماء:الطائرة,تسير على القضبان:القطار,تسير في البحر:السفينة,تسير على الطريق:السيارة,لها عجلتان:الدراجة'],
+['في أي فصل {k}؟','يتساقط الثلج:الشتاء,تتفتح الأزهار:الربيع,الجو حار جدا:الصيف,تتساقط أوراق الشجر:الخريف'],
+['ماذا نرتدي {k}؟','في الشتاء:معطف,في الصيف:ملابس خفيفة,في المطر:مظلة,في الشمس:قبعة'],
+['من يساعدنا {k}؟','في المرض:الطبيب,في التعليم:المعلم,في الحريق:رجل الإطفاء,في الأمان:الشرطي,في بناء البيوت:البناء'],
+['ما اتجاه {k}؟','شروق الشمس:الشرق,غروب الشمس:الغرب'],
+['ما لون العلم؟ {k}','أول لون في علم مصر:الأحمر,ثاني لون:الأبيض,ثالث لون:الأسود']]),
+B([
+['ما عاصمة {k}؟','مصر:القاهرة,فرنسا:باريس,اليابان:طوكيو,إيطاليا:روما,السعودية:الرياض,بريطانيا:لندن,ألمانيا:برلين,المغرب:الرباط'],
+['في أي قارة {k}؟','مصر:أفريقيا,اليابان:آسيا,فرنسا:أوروبا,البرازيل:أمريكا الجنوبية,كندا:أمريكا الشمالية,أستراليا:أستراليا'],
+['من هو الشخص {k}؟','الذي يعلمنا:المعلم,الذي يعالجنا:الطبيب,الذي يزرع:المزارع,الذي يقود الطائرة:الطيار,الذي يحمينا:الشرطي,الذي يخبز الخبز:الخباز,الذي يطفئ الحريق:رجل الإطفاء,الذي يبني البيوت:البناء'],
+['ما {k}؟','أطول نهر في مصر:النيل,أكبر مدينة في مصر:القاهرة,القناة المشهورة في مصر:قناة السويس,مدينة الأهرامات:الجيزة,المدينة الساحلية الشهيرة:الإسكندرية'],
+['ما الاتجاه {k}؟','الذي تشرق منه الشمس:الشرق,الذي تغرب فيه الشمس:الغرب,عكس الشمال:الجنوب,عكس الشرق:الغرب'],
+['أي بلد فيه {k}؟','الأهرامات:مصر,برج إيفل:فرنسا,تاج محل:الهند,سور الصين العظيم:الصين,الكولوسيوم:إيطاليا,ساعة بيج بن:بريطانيا'],
+['ماذا يفعل {k}؟','الشرطي:يحمي الناس,المعلم:يعلم الطلاب,الطبيب:يعالج المرضى,المزارع:يزرع الطعام'],
+['كم {k}؟','عدد أيام الأسبوع:7,عدد أشهر السنة:12,عدد القارات:7,عدد المحيطات:5,عدد ساعات اليوم:24,عدد فصول السنة:4'],
+['ما {k}؟','أكبر قارة:آسيا,أكبر محيط:المحيط الهادئ,أصغر قارة:أستراليا,أعلى جبل:إيفرست']]),
+B([
+['ما عاصمة {k}؟','الهند:نيودلهي,تركيا:أنقرة,كندا:أوتاوا,إسبانيا:مدريد,الأردن:عمان,العراق:بغداد,الإمارات:أبوظبي,قطر:الدوحة,تونس:تونس,لبنان:بيروت'],
+['أين يقع {k}؟','برج خليفة:الإمارات,دار أوبرا سيدني:أستراليا,تمثال الحرية:أمريكا,تمثال المسيح المخلص:البرازيل,برج إيفل:فرنسا,الأهرامات:مصر'],
+['مصر القديمة: {k}؟','من بنى الأهرامات:المصريون القدماء,كتابتهم:الهيروغليفية,ورقهم:البردي,حاكمهم:الفرعون,الذي يحرس الأهرامات:أبو الهول'],
+['أي مدينة مصرية {k}؟','فيها الأهرامات:الجيزة,هي العاصمة:القاهرة,فيها مكتبة قديمة على البحر:الإسكندرية,فيها السد العالي:أسوان,فيها معبد الكرنك:الأقصر'],
+['ما اسم {k}؟','البحر شمال مصر:البحر المتوسط,البحر شرق مصر:البحر الأحمر,القناة بينهما:قناة السويس,النهر الكبير:النيل'],
+['أي قارة فيها {k}؟','مصر:أفريقيا,الصين:آسيا,إيطاليا:أوروبا,المكسيك:أمريكا الشمالية,الأرجنتين:أمريكا الجنوبية,أستراليا:أستراليا,كينيا:أفريقيا,الهند:آسيا'],
+['ما فائدة {k}؟','الخريطة:معرفة الأماكن,البوصلة:معرفة الاتجاهات,الساعة:معرفة الوقت,التقويم:معرفة الأيام'],
+['ما اسم {k}؟','عملة بلدنا:الجنيه,عاصمة بلدنا:القاهرة,علم بلدنا:علم مصر,نشيد بلدنا:بلادي بلادي'],
+['كم {k}؟','عدد أيام السنة:365,عدد أيام الأسبوع:7,عدد أشهر السنة:12,عدد القارات:7,عدد المحيطات:5,عدد ساعات اليوم:24']])],
+life:[B([
+['Safe or unsafe? {k}','Hold hands when crossing the street:Safe,Touch a hot stove:Unsafe,Wear a seatbelt:Safe,Play with matches:Unsafe,Eat only food from a trusted adult:Safe,Run into the road:Unsafe,Wash your hands:Safe,Take medicine alone:Unsafe'],
+['Healthy or unhealthy? {k}','🥦:Healthy,🍔:Unhealthy,🍎:Healthy,🍟:Unhealthy,🥛:Healthy,🍬:Unhealthy,🥕:Healthy,🍩:Unhealthy,🍌:Healthy,🥤:Unhealthy'],
+['What do you say when {k}?','someone helps you:Thank you,you bump into someone:Sorry,you want something:Please,you meet someone:Hello,you leave:Goodbye,you wake up:Good morning,you go to bed:Good night'],
+['Which item is used {k}?','to brush teeth:Toothbrush,to wash hands:Soap,to dry your hands:Towel,to drink:Cup,to eat soup:Spoon,to sleep:Bed,to write:Pencil,to wear on feet:Shoes'],
+['Good or bad habit? {k}','Sharing toys:Good,Hitting friends:Bad,Cleaning up:Good,Telling lies:Bad,Saying please:Good,Shouting:Bad,Helping mom:Good,Taking things without asking:Bad'],
+['What does the {k} mean?','red light:Stop,green light:Go,yellow light:Wait'],
+['When do we {k}?','brush our teeth:Morning and night,sleep:At night,eat breakfast:Morning,wake up:Morning,go to school:Morning'],
+['Who helps you? {k}','🧑‍🏫:Teacher,🧑‍⚕️:Doctor,👮:Police,🧑‍🚒:Firefighter,🧑‍🍳:Cook,🧑‍🌾:Farmer']]),
+B([
+['How does this face feel? {k}','😀:Happy,😢:Sad,😠:Angry,😴:Sleepy,😨:Scared,😲:Surprised'],
+['What should you do {k}?','if you feel angry:Take a deep breath,if a friend is sad:Be kind,if you are lost:Ask a helper,if you need help:Ask an adult,if you spill water:Clean it up,if you break a toy by mistake:Say sorry'],
+['Which meal is this? {k}','🥞:Breakfast,🍝:Lunch,🍲:Dinner,🍎:Snack'],
+['Which belongs in the {k}?','kitchen:Spoon,bathroom:Soap,bedroom:Bed,garden:Flowers,classroom:Board,playground:Swing'],
+['Healthy or unhealthy? {k}','🥬:Healthy,🍕:Unhealthy,🍇:Healthy,🍭:Unhealthy,🥚:Healthy,🧁:Unhealthy,🐟:Healthy,🍪:Unhealthy'],
+['Safe or unsafe? {k}','Talk to strangers:Unsafe,Tell a teacher if you are hurt:Safe,Play near water alone:Unsafe,Put on a helmet on a bike:Safe,Cross at the green light:Safe,Run with scissors:Unsafe'],
+['Good or bad manners? {k}','Waiting for your turn:Good,Pushing in line:Bad,Saying thank you:Good,Interrupting:Bad,Sharing:Good,Throwing trash on the floor:Bad,Greeting your teacher:Good,Shouting in class:Bad'],
+['How many {k}?','meals do we eat in a day:3,times should we brush our teeth a day:2,hands do we have:2,hours of sleep does a child need about:10,fingers are on two hands:10'],
+['Which keeps you clean? {k}','🧼:Soap,🚿:Shower,🪥:Toothbrush,🧻:Tissue,💧:Water,🧺:Clean clothes']]),
+B([
+['What is the best thing to do {k}?','when you are tired:Rest,when you are thirsty:Drink water,when you are hungry:Eat healthy food,when you are dirty:Take a bath,when you are sick:Tell an adult,when you feel lonely:Talk to someone you trust'],
+['Egypt emergency number for {k}?','Ambulance:123,Police:122,Fire department:180'],
+['Which community helper {k}?','fixes cars:Mechanic,delivers letters:Postman,cuts hair:Barber,flies planes:Pilot,teaches children:Teacher,grows food:Farmer,makes bread:Baker,fights fires:Firefighter,protects us:Police officer,treats teeth:Dentist'],
+['Need or want? {k}','Water:Need,Food:Need,Toys:Want,Home:Need,Candy:Want,Medicine:Need,Video games:Want,Clothes:Need'],
+['Responsible or not? {k}','Putting toys back:Responsible,Leaving a mess:Not responsible,Doing your homework:Responsible,Forgetting your bag:Not responsible,Feeding your pet:Responsible,Breaking rules:Not responsible'],
+['Where does it go? {k}','a plastic bottle:Recycle bin,a banana peel:Compost,old newspaper:Recycle bin,a metal can:Recycle bin,an apple core:Compost,a plastic cap:Recycle bin'],
+['Does it keep us healthy? {k}','Sleeping early:Yes,Eating vegetables:Yes,Eating too much candy:No,Playing outside:Yes,Washing hands:Yes,Staying up all night:No'],
+['How should we treat {k}?','animals:With kindness,friends:With respect,elders:With respect,nature:With care,our things:With care,teachers:With respect']])],
+rel:[B([
+['ماذا نقول {k}؟','قبل الأكل:بسم الله,بعد الأكل:الحمد لله,عند اللقاء:السلام عليكم,عند العطاس:الحمد لله,عند الشكر:جزاك الله خيرا,عند النوم:باسمك اللهم أموت وأحيا'],
+['كم عدد {k}؟','الصلوات في اليوم:5,أركان الإسلام:5,أيام الأسبوع:7,ركعات صلاة الفجر:2,ركعات صلاة المغرب:3,ركعات صلاة الظهر:4,أشهر الصيام:1'],
+['من هو {k}؟','نبينا:محمد ﷺ,أول الأنبياء:آدم,خليل الله:إبراهيم,النبي الذي بنى السفينة:نوح,الصديق:أبو بكر,الفاروق:عمر'],
+['ما {k}؟','قبلة المسلمين:الكعبة,كتاب المسلمين:القرآن,الشهر الذي نصوم فيه:رمضان,مكان الصلاة:المسجد,أول سورة في القرآن:الفاتحة'],
+['هل {k} حسن أم سيئ؟','الصدق:حسن,الكذب:سيئ,مساعدة الناس:حسن,الضرب:سيئ,بر الوالدين:حسن,السرقة:سيئ,النظافة:حسن,الغش:سيئ'],
+['ما اسم الصلاة {k}؟','عند الفجر:الفجر,في منتصف النهار:الظهر,بعد الظهر:العصر,عند الغروب:المغرب,في الليل:العشاء'],
+['من هو النبي الذي {k}؟','بنى السفينة:نوح,ابتلعه الحوت:يونس,بنى الكعبة مع ابنه:إبراهيم,كلمه الله على الطور:موسى,تكلم في المهد:عيسى'],
+['أكمل: {k}','الحمد ___:لله,بسم ___:الله,لا إله إلا ___:الله,محمد رسول ___:الله,السلام ___:عليكم,جزاك ___ خيرا:الله'],
+['ما اسم {k}؟','كتاب الله:القرآن,نبينا:محمد,بيت الله في مكة:الكعبة,مسجد النبي في المدينة:المسجد النبوي']]),
+B([
+['من هو النبي الذي {k}؟','بنى السفينة:نوح,ابتلعه الحوت:يونس,ألقي في النار فكانت بردا وسلاما:إبراهيم,شق الله له البحر:موسى,تكلم في المهد:عيسى,آخر الأنبياء:محمد,صبر على المرض:أيوب,وهبه الله الملك والحكمة:سليمان'],
+['كم عدد {k}؟','أركان الإسلام:5,أركان الإيمان:6,ركعات الفجر:2,ركعات الظهر:4,ركعات العشاء:4,أيام الأسبوع:7,سور القرآن الكريم:114,أشهر الصيام:1'],
+['ما اسم {k}؟','أول سورة:الفاتحة,الشهر الذي نصوم فيه:رمضان,بيت الله في مكة:الكعبة,المسجد في المدينة:المسجد النبوي,العيد بعد رمضان:عيد الفطر,العيد الذي فيه الأضحية:عيد الأضحى'],
+['هل {k} حسن أم سيئ؟','الصدق:حسن,الكذب:سيئ,الأمانة:حسن,الغش:سيئ,الكرم:حسن,الغيبة:سيئ,التعاون:حسن,الأذى:سيئ,الصبر:حسن,التنمر:سيئ'],
+['ما الركن رقم {k} من أركان الإسلام؟','1:الشهادتان,2:الصلاة,3:الزكاة,4:الصوم,5:الحج'],
+['ماذا نقول {k}؟','عند الدخول إلى البيت:السلام عليكم,عند الخروج:بسم الله,عند الاستيقاظ:الحمد لله,عند الأكل:بسم الله,عند الانتهاء من الأكل:الحمد لله,عند الغضب:أعوذ بالله من الشيطان'],
+['ما الصلاة {k}؟','التي نصليها قبل الشروق:الفجر,التي في وقت الظهيرة:الظهر,التي في العصر:العصر,التي عند الغروب:المغرب,التي في الليل:العشاء'],
+['من هو {k}؟','أول الخلفاء الراشدين:أبو بكر,ثاني الخلفاء الراشدين:عمر,ثالث الخلفاء الراشدين:عثمان,رابع الخلفاء الراشدين:علي']]),
+B([
+['من هو {k}؟','أول المؤذنين:بلال,أم المؤمنين الأولى:خديجة,الصديق:أبو بكر,الفاروق:عمر,ذو النورين:عثمان,سيف الله المسلول:خالد بن الوليد'],
+['ما معنى {k}؟','الصدق:قول الحق,الأمانة:حفظ الحقوق,الصبر:تحمل الصعاب,الشكر:حمد الله على النعم,الكرم:كثرة العطاء,التواضع:عدم التكبر,الرحمة:العطف على الآخرين,الاحترام:تقدير الآخرين'],
+['ما السورة {k}؟','الأولى في القرآن:الفاتحة,التي فيها آية الكرسي:البقرة,التي تعدل ثلث القرآن:الإخلاص,التي فيها قصة أصحاب الكهف:الكهف,التي تحمل اسم حشرة تصنع العسل:النحل,التي فيها قصة يوسف:يوسف'],
+['كم عدد {k}؟','أركان الإسلام:5,أركان الإيمان:6,سور القرآن:114,أجزاء القرآن:30,آيات الفاتحة:7,ركعات الصلوات المفروضة:17,أسماء الله الحسنى:99'],
+['في أي شهر {k}؟','نصوم:رمضان,نحج:ذو الحجة,نحتفل بعيد الفطر:شوال,تبدأ السنة الهجرية:محرم'],
+['ما حكم {k}؟','الصلاة المفروضة:فرض,صيام رمضان:فرض,الكذب:حرام,السرقة:حرام,بر الوالدين:واجب,الغيبة:حرام'],
+['من هو النبي {k}؟','أبو الأنبياء:إبراهيم,كليم الله:موسى,روح الله وكلمته:عيسى,خاتم الأنبياء:محمد,الذي بنى السفينة:نوح,صاحب الحوت:يونس,الصابر:أيوب,الذي أوتي الملك:سليمان,الذي رأى الأحد عشر كوكبا:يوسف'],
+['أكمل الدعاء: {k}','بسم الله الرحمن ___:الرحيم,الحمد لله رب ___:العالمين,لا إله إلا ___:الله,قل هو الله ___:أحد,ربنا آتنا في الدنيا ___:حسنة']])]};
+const GL0=learnQ;
+learnQ=function(s,g){g=Math.min(8,Math.max(-2,g));if(g>=1)return GL0(s,g);const k=g+2;if(s=='math'){const m=PK(MK[k])();return{q:m.q,o:sh(m.o),a:m.a}}const x=PK(LK[s][k]),o=new Set([x.a]);while(o.size<Math.min(4,x.p.length))o.add(PK(x.p));return{q:x.t,o:sh([...o]),a:x.a}};
+
+const gl=g=>g>0?'Grade '+g:'KG'+(g+3);
+function startQ(){const g=Math.max(sel.g<1?-2:1,sel.g+DIFF[sel.d].s),band=g<=3?0:g<=6?1:2;
+{const x=learnQ(sel.s,g);q={t:x.q,o:x.o,c:x.a}}
+q.done=0;q.tl=[30,20,15,10][sel.d]+(own("time")?10:0);clearInterval(window.tm);const qq=q;window.tm=setInterval(()=>{if(q!==qq||qq.done||!cur){clearInterval(window.tm);return}qq.tl--;if(qq.tl<=0){clearInterval(window.tm);qq.done=1;pen()}render()},1000);render()}
+function quiz(){return `<div class="card"><div class="row"><span class="mu">${gl(sel.g)} — ${SUBJ[sel.s]} — ${DIFF[sel.d].n}</span><span class="coin">${q.done?(q.tl<=0?"⏰ Time up":"✔"):"⏱️ "+q.tl+"s"}</span></div><h3 class="${rt()}">${q.t}</h3>${q.o.map((o,i)=>`<button class="opt ${rt()} ${q.done?(o==q.c?"ok":q.pick==i?"no":""):""}" ${q.done?"disabled":""} onclick="ans(${i})">${o}</button>`).join("")}
+${q.done?`<p>${q.pick!=null&&q.o[q.pick]==q.c?"✅ Correct! +"+rw()+" 👻":"❌ Wrong (-50 👻). Answer: "+q.c}</p><button onclick="startQ()">Next question</button><button class="alt" onclick="q=null;render()">Back</button>`:""}</div>`}
+function ans(i){clearTimeout(window.tm);q.pick=i;q.done=1;if(q.o[i]==q.c)add(rw());else pen();render()}
+function memory(){if(!mem){const e=sh(["🐶","🐱","🦁","🐸","🐵","🦊"]);mem={c:sh([...e,...e]).map(x=>({x,s:0})),o:[],m:0,w:0,lock:0}}
+return `<div class="card"><div class="row"><b>🧠 Memory Game</b><span>Moves: ${mem.m}</span></div><div class="grid" style="grid-template-columns:repeat(4,1fr);margin:10px 0">
+${mem.c.map((c,i)=>`<div class="mc ${c.s?(c.s==2?"d":"f"):""}" onclick="flip(${i})">${c.s?c.x:"❓"}</div>`).join("")}</div>
+${mem.w?`<p>🎉 You won! +${mem.r} 👻</p>`:""}<button class="alt" onclick="mem=null;render()">New game</button></div>`}
+function flip(i){const c=mem.c[i];if(mem.lock||c.s||mem.w)return;c.s=1;mem.o.push(i);
+if(mem.o.length==2){mem.m++;const[a,b]=mem.o;mem.o=[];if(mem.c[a].x==mem.c[b].x){mem.c[a].s=mem.c[b].s=2;if(mem.c.every(x=>x.s==2)){mem.w=1;mem.r=Math.max(10,40-mem.m*2);add(mem.r)}}
+else{mem.lock=1;render();return void setTimeout(()=>{mem.c[a].s=mem.c[b].s=0;mem.lock=0;render()},700)}}render()}
+function shop(){const u=U();return `<div class="card"><div class="av">${av()}${petE()}</div><h3>🛒 Shadow Shop</h3>
+${CATS.map(c=>`<button class="${sc==c[0]?"":"alt"}" onclick="sc='${c[0]}';spg=0;render()">${c[1]}</button>`).join("")}<p class="mu">${SHOP.length} items in the shop</p><input placeholder="Search this category" value="${esc(sq2)}" onchange="sq2=this.value;spg=0;render()">${shopPage().map(s=>{const o=u.owned.includes(s.id);return `<div class="row card"><span style="font-size:30px">${prev(s)}</span><b>${s.n}</b><small class="mu">${({hair:"Hair",power:"Power-up",blk:"Blocky skin",bh:"Blocky hair",bs:"T-shirt",bp:"Pants",an:"Animation",ac:"Accessory",tt:"Title",pt:"Pet"})[s.t]||"Skin"}</small><span class="coin">${u.admin?"FREE":"👻 "+s.p.toLocaleString("en")}</span>
+<button ${on(s)?"disabled":""} onclick="buy('${s.id}')">${on(s)?(s.t=="power"?"Owned":"Equipped"):o?"Use":"Buy"}</button></div>`}).join("")}
+${shopPager()}<button class="alt" onclick="U().eq='skin0';sv();render()">Default skin 🧑</button> <button class="alt" onclick="U().hair='';sv();render()">No hair</button> <button class="alt" onclick="Object.assign(U(),{bh:'',bs:'',bp:'',an:'',ac:''});sv();render()">Reset blocky outfit</button> <button class="alt" onclick="out()">Log out</button>
+<p class="mu">${msg}</p></div>`}
+function buy(id){const u=U(),s=SHOP.find(x=>x.id==id);msg="";if(!u.owned.includes(id)){if(!u.admin&&u.coins<s.p){msg="Not enough ShadowKing — play and learn to earn more 👻";return render()}if(!u.admin)u.coins-=s.p;u.owned.push(id)}if(s.t=="hair")u.hair=id;else if(["bh","bs","bp","an","ac","tt","pt"].includes(s.t))u[s.t]=id;else if(s.t!="power")u.eq=id;sv();render()}
+cur&&users[cur]?render():auth();
+</script></body></html>
